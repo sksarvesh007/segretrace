@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
+dist/
+*.egg-info/
+.segretrace/
+*.trace.jsonl
+*.plan.json
+*.md
+!/README.md

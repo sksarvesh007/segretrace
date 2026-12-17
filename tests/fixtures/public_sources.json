@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "prefect",
+      "source": "https://raw.githubusercontent.com/PrefectHQ/prefect/5d7d5eb6079b56162d99007c67fba887407d5b21/src/prefect/server/database/configurations.py",
+      "sha256": "47c8a5016a27cf821a28835dd3d24a11a120f54bc75ab4189eb593b92c5d1285",
+      "license": "Apache-2.0",
+      "scope": "Async configuration and SQLite setup hooks",
+      "candidate_count": 8,
+      "eligible": 0
+    },
+    {
+      "name": "mlflow",
+      "source": "https://raw.githubusercontent.com/mlflow/mlflow/fd2d9861fa52eeca178825c871d5d29fbb3b95c4/mlflow/store/tracking/sqlalchemy_store.py",
+      "sha256": "222fa2ed260a2d448b65552f319187912764a79f5b74fbe165b588a5f9d69665",
+      "license": "Apache-2.0",
+      "scope": "Legacy ORM session and query helpers",
+      "candidate_count": 79,
+      "eligible": 0
+    },
+    {
+      "name": "flaskr",
+      "source": "https://raw.githubusercontent.com/pallets/flask/3.1.2/examples/tutorial/flaskr/db.py",
+      "sha256": "700f9d0a455bf79c9bf6de4f2784f13b96256faea19c15ddee71fb7957e14c31",
+      "license": "BSD-3-Clause",
+      "scope": "Request-scoped SQLite connection",
+      "candidate_count": 1,
+      "eligible": 0
+    },
+    {
+      "name": "before",
+      "source": "https://raw.githubusercontent.com/open-webui/open-webui/v0.8.12/backend/open_webui/routers/folders.py",
+      "sha256": "fbea7d1f2c75c53f55035b0cdaae91ab71c84a3e04640298a1fcb02927a74cc0",
+      "license": "Open WebUI License",
+      "scope": "Sync dependency and create_folder handler",
+      "candidate_count": 0,
+      "eligible": 0
+    },
+    {
+      "name": "after",
+      "source": "https://raw.githubusercontent.com/open-webui/open-webui/v0.9.0/backend/open_webui/routers/folders.py",
+      "sha256": "bf24635f2c5b9bfd28f5b1fc61e2ffc5a9c8ed7267c438471b979d1892a071db",
+      "license": "Open WebUI License",
+      "scope": "Async dependency and create_folder handler",
+      "candidate_count": 0,
+      "eligible": 0
+    },
+    {
+      "name": "core",
+      "source": "https://raw.githubusercontent.com/sqlalchemy/sqlalchemy/rel_2_0_45/examples/asyncio/basic.py",
+      "sha256": "66b4a556d106fc8541191d8fa89b0a006b0adc6eace1e577821bdbab061297b9",
+      "license": "MIT",
+      "scope": "Native async buffered and streaming Core reads",
+      "candidate_count": 4,
+      "eligible": 0
+    }
+  ]
+}

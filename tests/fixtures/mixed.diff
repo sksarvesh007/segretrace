@@ -1,0 +1,21 @@
+--- a/mixed.py
++++ b/mixed.py
+@@ -10,13 +10,14 @@
+ 
+ 
+ async def inline(url):
+-    engine = create_engine(url)
++    from sqlalchemy.ext.asyncio import create_async_engine as _segretrace_async_engine
++    engine = _segretrace_async_engine(url)
+     try:
+-        with engine.connect() as conn:
+-            rows = conn.execute(select(items).order_by(items.c.id))
++        async with engine.connect() as conn:
++            rows = await conn.execute(select(items).order_by(items.c.id))
+             return rows.all()
+     finally:
+-        engine.dispose()
++        await engine.dispose()
+ 
+ 
+ def worker(url):

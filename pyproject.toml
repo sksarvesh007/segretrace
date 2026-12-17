@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "segretrace"
+version = "0.2.0"
+description = "Local Python database tracing and evidence-based async migrations"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.27,<1",
+    "libcst>=1.5,<2",
+    "pydantic>=2.9,<3",
+    "sqlalchemy[asyncio]>=2.0.36,<2.1",
+]
+
+[project.optional-dependencies]
+postgres = ["psycopg[binary]>=3.2,<4"]
+sqlite = ["aiosqlite>=0.20,<1"]
+
+[project.scripts]
+segretrace = "segretrace.cli:main"
+
+[dependency-groups]
+dev = [
+    "sqlalchemy[asyncio]==2.0.45",
+    "psycopg[binary]==3.2.13",
+    "aiosqlite==0.21.0",
+    "fastapi>=0.115,<0.120",
+    "httpx==0.28.1",
+    "pytest>=8,<9",
+    "ruff>=0.11,<1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100

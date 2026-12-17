@@ -1,0 +1,252 @@
+{
+  "concurrency": 1,
+  "name": "webui-before",
+  "revision": "v0.8.12",
+  "system": "Darwin arm64 Python 3.12.0",
+  "medians": {
+    "baseline": {
+      "p50_ms": 0.776833,
+      "p95_ms": 0.8668125,
+      "p99_ms": 0.970083,
+      "rps": 1228.73
+    },
+    "traced": {
+      "p50_ms": 0.8016665000000001,
+      "p95_ms": 0.9577500000000001,
+      "p99_ms": 1.1998335,
+      "rps": 1175.635
+    }
+  },
+  "p95_change_pct": 10.49,
+  "totals": {
+    "requests": 5200,
+    "recorded": 5200,
+    "matched": 5200,
+    "unmatched": 0,
+    "dropped": 0,
+    "edits": 0,
+    "bytes": 1753408
+  },
+  "runs": [
+    {
+      "versions": {
+        "sqlalchemy": "2.0.45",
+        "pydantic": "2.14.4",
+        "fastapi": "0.119.1",
+        "httpx": "0.28.1"
+      },
+      "traced": false,
+      "requests": 1300,
+      "response_sha256": "12a38b3b87eff6345a930b83e06c63e2bb10eb034b0a7283520a4a882b73a61c",
+      "setup_ms": 0.001,
+      "drain_ms": 0.0,
+      "wall_ms": 1080.311,
+      "rps": 1203.36,
+      "p50_ms": 0.777625,
+      "p95_ms": 0.900208,
+      "p99_ms": 1.359291
+    },
+    {
+      "versions": {
+        "sqlalchemy": "2.0.45",
+        "pydantic": "2.14.4",
+        "fastapi": "0.119.1",
+        "httpx": "0.28.1"
+      },
+      "traced": true,
+      "requests": 1300,
+      "response_sha256": "12a38b3b87eff6345a930b83e06c63e2bb10eb034b0a7283520a4a882b73a61c",
+      "setup_ms": 7.329,
+      "drain_ms": 0.473,
+      "wall_ms": 1101.552,
+      "rps": 1180.15,
+      "p50_ms": 0.804625,
+      "p95_ms": 0.964416,
+      "p99_ms": 1.080125,
+      "plan_ms": 13.354,
+      "bytes": 438352,
+      "recorded": 1300,
+      "matched": 1300,
+      "unmatched": 0,
+      "dropped": 0,
+      "edits": 0,
+      "mode_lane": {
+        "sync/loop": 1300
+      },
+      "observed": [
+        {
+          "path": "models/folders.py",
+          "line": 158,
+          "function": "FolderTable.get_folders_by_user_id",
+          "reason": "unsupported_execution",
+          "sql": 1300
+        }
+      ]
+    },
+    {
+      "versions": {
+        "sqlalchemy": "2.0.45",
+        "pydantic": "2.14.4",
+        "fastapi": "0.119.1",
+        "httpx": "0.28.1"
+      },
+      "traced": true,
+      "requests": 1300,
+      "response_sha256": "12a38b3b87eff6345a930b83e06c63e2bb10eb034b0a7283520a4a882b73a61c",
+      "setup_ms": 7.068,
+      "drain_ms": 0.505,
+      "wall_ms": 1161.832,
+      "rps": 1118.92,
+      "p50_ms": 0.809334,
+      "p95_ms": 1.113958,
+      "p99_ms": 1.606291,
+      "plan_ms": 12.775,
+      "bytes": 438352,
+      "recorded": 1300,
+      "matched": 1300,
+      "unmatched": 0,
+      "dropped": 0,
+      "edits": 0,
+      "mode_lane": {
+        "sync/loop": 1300
+      },
+      "observed": [
+        {
+          "path": "models/folders.py",
+          "line": 158,
+          "function": "FolderTable.get_folders_by_user_id",
+          "reason": "unsupported_execution",
+          "sql": 1300
+        }
+      ]
+    },
+    {
+      "versions": {
+        "sqlalchemy": "2.0.45",
+        "pydantic": "2.14.4",
+        "fastapi": "0.119.1",
+        "httpx": "0.28.1"
+      },
+      "traced": false,
+      "requests": 1300,
+      "response_sha256": "12a38b3b87eff6345a930b83e06c63e2bb10eb034b0a7283520a4a882b73a61c",
+      "setup_ms": 0.001,
+      "drain_ms": 0.001,
+      "wall_ms": 1062.546,
+      "rps": 1223.48,
+      "p50_ms": 0.779291,
+      "p95_ms": 0.879,
+      "p99_ms": 0.987583
+    },
+    {
+      "versions": {
+        "sqlalchemy": "2.0.45",
+        "pydantic": "2.14.4",
+        "fastapi": "0.119.1",
+        "httpx": "0.28.1"
+      },
+      "traced": false,
+      "requests": 1300,
+      "response_sha256": "12a38b3b87eff6345a930b83e06c63e2bb10eb034b0a7283520a4a882b73a61c",
+      "setup_ms": 0.001,
+      "drain_ms": 0.0,
+      "wall_ms": 1052.988,
+      "rps": 1234.58,
+      "p50_ms": 0.776041,
+      "p95_ms": 0.845333,
+      "p99_ms": 0.926292
+    },
+    {
+      "versions": {
+        "sqlalchemy": "2.0.45",
+        "pydantic": "2.14.4",
+        "fastapi": "0.119.1",
+        "httpx": "0.28.1"
+      },
+      "traced": true,
+      "requests": 1300,
+      "response_sha256": "12a38b3b87eff6345a930b83e06c63e2bb10eb034b0a7283520a4a882b73a61c",
+      "setup_ms": 7.074,
+      "drain_ms": 0.402,
+      "wall_ms": 1093.142,
+      "rps": 1189.23,
+      "p50_ms": 0.798625,
+      "p95_ms": 0.91975,
+      "p99_ms": 0.99775,
+      "plan_ms": 12.183,
+      "bytes": 438352,
+      "recorded": 1300,
+      "matched": 1300,
+      "unmatched": 0,
+      "dropped": 0,
+      "edits": 0,
+      "mode_lane": {
+        "sync/loop": 1300
+      },
+      "observed": [
+        {
+          "path": "models/folders.py",
+          "line": 158,
+          "function": "FolderTable.get_folders_by_user_id",
+          "reason": "unsupported_execution",
+          "sql": 1300
+        }
+      ]
+    },
+    {
+      "versions": {
+        "sqlalchemy": "2.0.45",
+        "pydantic": "2.14.4",
+        "fastapi": "0.119.1",
+        "httpx": "0.28.1"
+      },
+      "traced": true,
+      "requests": 1300,
+      "response_sha256": "12a38b3b87eff6345a930b83e06c63e2bb10eb034b0a7283520a4a882b73a61c",
+      "setup_ms": 6.876,
+      "drain_ms": 0.373,
+      "wall_ms": 1110.051,
+      "rps": 1171.12,
+      "p50_ms": 0.798708,
+      "p95_ms": 0.951084,
+      "p99_ms": 1.319542,
+      "plan_ms": 12.31,
+      "bytes": 438352,
+      "recorded": 1300,
+      "matched": 1300,
+      "unmatched": 0,
+      "dropped": 0,
+      "edits": 0,
+      "mode_lane": {
+        "sync/loop": 1300
+      },
+      "observed": [
+        {
+          "path": "models/folders.py",
+          "line": 158,
+          "function": "FolderTable.get_folders_by_user_id",
+          "reason": "unsupported_execution",
+          "sql": 1300
+        }
+      ]
+    },
+    {
+      "versions": {
+        "sqlalchemy": "2.0.45",
+        "pydantic": "2.14.4",
+        "fastapi": "0.119.1",
+        "httpx": "0.28.1"
+      },
+      "traced": false,
+      "requests": 1300,
+      "response_sha256": "12a38b3b87eff6345a930b83e06c63e2bb10eb034b0a7283520a4a882b73a61c",
+      "setup_ms": 0.001,
+      "drain_ms": 0.001,
+      "wall_ms": 1053.501,
+      "rps": 1233.98,
+      "p50_ms": 0.773917,
+      "p95_ms": 0.854625,
+      "p99_ms": 0.952583
+    }
+  ]
+}
