@@ -12,6 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 from time import perf_counter_ns
 from types import CodeType
+from uuid import uuid4
 
 from greenlet import getcurrent
 from pydantic import ValidationError
@@ -19,11 +20,12 @@ from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
 from ..analysis.scan import scan
-from ..connectors.drivers import driver
+from ..connectors.drivers import django, driver
 from ..models import Execution, Inventory, Summary, digest
-from .storage import TraceWriter, exclusive
+from .storage import TraceWriter, encode, exclusive
 
-_ORIGIN = ContextVar("segretrace_origin", default=None)
+_ORIGIN = ContextVar("segretrace_origin", default=(None, None))
+_OPERATION = re.compile(r"\s*([A-Za-z]+)\b")
 _OPERATIONS = {"SELECT", "INSERT", "UPDATE", "DELETE"}
 _TOKEN = re.compile(r"\s+|%\(\w+\)s|%s|\?|\$\d+|\d+|[a-zA-Z_]\w*|[=.,()*<>]")
 _KEYWORDS = {"SELECT", "WHERE", "FROM", "ORDER", "BY", "ASC", "DESC", "LIMIT", "AND", "AS"}
@@ -31,10 +33,10 @@ _KEYWORDS = {"SELECT", "WHERE", "FROM", "ORDER", "BY", "ASC", "DESC", "LIMIT", "
 
 @contextmanager
 def origin(label: str):
-    """Attach an application-defined, non-sensitive route or job label."""
+    """Mark one request or job with a static, non-sensitive label and a fresh scope ID."""
     if not isinstance(label, str) or len(label) > 256:
         raise ValueError("Expected a static label of up to 256 characters")
-    token = _ORIGIN.set(label)
+    token = _ORIGIN.set((label, uuid4().hex))
     try:
         yield
     finally:
@@ -44,7 +46,7 @@ def origin(label: str):
 def _shape(statement, enabled):
     if not isinstance(statement, str):
         return "OTHER", None
-    word = re.match(r"\s*([A-Za-z]+)\b", statement[:128])
+    word = _OPERATION.match(statement, 0, 128)
     op = word[1].upper() if word else "OTHER"
     if op not in _OPERATIONS:
         return "OTHER", None
@@ -105,8 +107,14 @@ class Locator:
             for position in (site.span, site.await_span):
                 if position:
                     spans[position] = site.id if position not in spans else None
+        self.app_file = lru_cache(4096)(self._app_file)
         self.resolve = lru_cache(4096)(self._resolve)
         self.codes = lru_cache(64)(self._codes)
+
+    def _app_file(self, filename):
+        if filename not in self.by_file:
+            filename = _canonical(filename)
+        return filename if filename in self.by_file else None
 
     def _codes(self, filename):
         data = Path(filename).read_bytes()
@@ -126,6 +134,8 @@ class Locator:
         return self.by_file[filename].get((line, column, end, end_column))
 
     def current(self):
+        if not self.by_file:
+            return None
         frame = sys._getframe(1)
         parent = getcurrent().parent
         for _ in range(64):
@@ -134,10 +144,8 @@ class Locator:
                     return None
                 frame, parent = parent.gr_frame, parent.parent
             code = frame.f_code
-            filename = code.co_filename
-            if filename not in self.by_file:
-                filename = _canonical(filename)
-            if filename in self.by_file:
+            filename = self.app_file(code.co_filename)
+            if filename is not None:
                 return self.resolve(filename, code, frame.f_lasti)
             frame = frame.f_back
         return None
@@ -145,6 +153,7 @@ class Locator:
 
 class Capture:
     driver = driver
+    django = django
 
     def __init__(self, root, inventory, limit, templates, output, queue_size):
         if limit is not None and limit < 1:
@@ -181,10 +190,12 @@ class Capture:
             self._pending[token] = None
         try:
             op, template = _shape(statement, self.templates)
+            label, scope_id = _ORIGIN.get()
             record = {
                 "invocation": invocation or str(token),
                 "site_id": self.locator.current(),
-                "origin": _ORIGIN.get(),
+                "origin": label,
+                "scope_id": scope_id,
                 "adapter": adapter,
                 "backend": backend,
                 "driver": driver,
@@ -223,7 +234,9 @@ class Capture:
             if incomplete:
                 outcome = "incomplete"
             try:
-                item = Execution(**record, duration_ns=ended - started, outcome=outcome)
+                record["duration_ns"] = ended - started
+                record["outcome"] = outcome
+                item = Execution.model_validate(record)
                 if self.writer is None:
                     self._events.append(item)
                 elif not self.writer.offer(item):
@@ -255,13 +268,8 @@ class Capture:
             if self._pending:
                 raise RuntimeError("Cannot save an in-flight capture")
             with exclusive(path) as stream:
-                stream.writelines(item.model_dump_json().encode() + b"\n" for item in self._events)
-                stream.write(
-                    Summary(recorded=len(self._events), dropped=self.dropped)
-                    .model_dump_json()
-                    .encode()
-                    + b"\n"
-                )
+                stream.writelines(map(encode, self._events))
+                stream.write(encode(Summary(recorded=len(self._events), dropped=self.dropped)))
 
     def close(self):
         with self._lock:
@@ -298,8 +306,8 @@ def _before(conn, cursor, statement, parameters, context, executemany):
     if not _sessions:
         return
     dialect = conn.dialect
+    state = context.__dict__.setdefault("_segretrace", {})
     for session in _sessions:
-        state = context.__dict__.setdefault("_segretrace", {})
         prior = state.get(session.key, (None, None))[0]
         token = session.begin(
             "sqlalchemy",
@@ -310,14 +318,19 @@ def _before(conn, cursor, statement, parameters, context, executemany):
             executemany,
             prior,
         )
-        state[session.key] = (prior or str(token), token)
+        if token is not None:
+            state[session.key] = (prior or str(token), token)
 
 
 def _complete(context, error=None):
+    if not _sessions:
+        return
+    state = getattr(context, "_segretrace", {})
     for session in _sessions:
-        state = getattr(context, "_segretrace", {}).get(session.key)
-        if state:
-            session.finish(state[1], error)
+        # SQLAlchemy may reuse the same context on subsequent pages.
+        pending = state.get(session.key)
+        if pending:
+            session.finish(pending[1], error)
 
 
 def _after(conn, cursor, statement, parameters, context, executemany):
@@ -346,10 +359,21 @@ def capture(root: str | Path = ".", *, limit=None, templates=False, output=None,
             if not event.contains(Engine, name, listener):
                 event.listen(Engine, name, listener)
         _sessions += (session,)
+    body_error = None
     try:
         yield session
+    except BaseException as error:
+        body_error = error
+        raise
     finally:
         with _guard:
             _sessions = tuple(current for current in _sessions if current is not session)
         if os.getpid() == pid:
-            session.close()
+            try:
+                session.close()
+            except Exception as close_error:
+                if body_error is None:
+                    raise
+                body_error.add_note(
+                    f"Segretrace could not finish the trace ({type(close_error).__name__})"
+                )

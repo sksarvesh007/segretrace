@@ -139,9 +139,20 @@ def main(argv=None):
     trace.add_argument("--queue-size", type=int, default=4096)
     trace.add_argument("--templates", action="store_true")
     trace.add_argument("command", nargs=argparse.REMAINDER)
-    review = subs.add_parser("audit", help="report blocking, slow, failed and incomplete calls")
+    review = subs.add_parser(
+        "audit", help="report blocking, slow, repeated, failed and incomplete calls"
+    )
     review.add_argument("trace", type=Path, nargs="+")
     review.add_argument("--slow-ms", type=float, default=100.0)
+    review.add_argument(
+        "--repeat-threshold",
+        type=int,
+        default=5,
+        help="Minimum SELECTs per site in one origin scope",
+    )
+    review.add_argument(
+        "--max-groups", type=int, default=50_000, help="Maximum tracked scope/site groups"
+    )
     review.add_argument("--json", action="store_true")
     preview = subs.add_parser("plan", help="classify evidence and preview changes")
     preview.add_argument("trace", type=Path, nargs="+")
@@ -158,7 +169,13 @@ def main(argv=None):
         elif args.action == "trace":
             _trace(args)
         elif args.action == "audit":
-            report = audit(args.root, read_shards(args.trace), slow_ms=args.slow_ms)
+            report = audit(
+                args.root,
+                read_shards(args.trace),
+                slow_ms=args.slow_ms,
+                repeat_threshold=args.repeat_threshold,
+                max_groups=args.max_groups,
+            )
             if args.json:
                 print(report.json_line())
             else:
@@ -167,7 +184,12 @@ def main(argv=None):
                         issue.category,
                         _location(issue.site) if issue.site else "<unmatched>",
                         f"calls={issue.occurrences}",
-                        f"max={issue.max_duration_ns / 1e6:.3f}ms",
+                        f"max={issue.max_duration_ns / 1e6:.3f}ms"
+                        + (
+                            f" peak_reads={issue.max_reads_per_scope}"
+                            if issue.max_reads_per_scope
+                            else ""
+                        ),
                     )
                 for diagnostic in report.diagnostics:
                     print(diagnostic, file=sys.stderr)

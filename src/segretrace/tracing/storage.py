@@ -3,12 +3,26 @@
 import os
 from pathlib import Path
 from threading import Condition, Thread
+from typing import Annotated
 
-from pydantic import TypeAdapter
+from pydantic import Field, TypeAdapter
 
 from ..models import Execution, Summary
 
-_RECORD = TypeAdapter(Execution | Summary)
+_RECORD = TypeAdapter(Annotated[Execution | Summary, Field(discriminator="kind")])
+_EXECUTION = TypeAdapter(Execution)
+_SUMMARY = TypeAdapter(Summary)
+
+
+def encode(record):
+    if isinstance(record, Summary):
+        return _SUMMARY.dump_json(record) + b"\n"
+    # Drop optional null fields, keeping the required site_id even when unmatched.
+    if record.site_id is not None:
+        return _EXECUTION.dump_json(record, exclude_none=True) + b"\n"
+    if record.scope_id is None:
+        return _EXECUTION.dump_json(record, exclude={"scope_id"}) + b"\n"
+    return _EXECUTION.dump_json(record) + b"\n"
 
 
 def exclusive(path):
@@ -22,7 +36,7 @@ class TraceWriter:
             raise ValueError("Queue capacity must be positive")
         self.path = Path(path).absolute()
         self.capacity = capacity
-        self.batch_size = min(64, capacity)
+        self.batch_size = min(32, max(1, capacity // 4))
         self.pending = []
         self.condition = Condition()
         self.closing = False
@@ -40,17 +54,17 @@ class TraceWriter:
                 if not self.pending:
                     return
                 batch, self.pending = self.pending, []
-            if self.error is None:
-                try:
-                    self.stream.writelines(
-                        item.model_dump_json().encode() + b"\n" for item in batch
-                    )
-                except (OSError, ValueError) as error:
+            # Propagate worker failures to close() even for unexpected encoder errors.
+            try:
+                self.stream.write(b"".join(map(encode, batch)))
+            except Exception as error:  # noqa: BLE001
+                with self.condition:
                     self.error = error
+                return
 
     def offer(self, event):
         with self.condition:
-            if len(self.pending) >= self.capacity:
+            if self.closing or self.error is not None or len(self.pending) >= self.capacity:
                 return False
             self.pending.append(event)
             if len(self.pending) == self.batch_size:
@@ -65,7 +79,7 @@ class TraceWriter:
             self.worker.join()
             if self.error:
                 raise self.error
-            self.stream.write(summary.model_dump_json().encode() + b"\n")
+            self.stream.write(encode(summary))
 
 
 def read_trace(path: str | Path):
@@ -79,6 +93,8 @@ def read_trace(path: str | Path):
             if summary is not None:
                 raise ValueError("Unexpected record after trace summary")
             record = _RECORD.validate_json(line)
+            if "version" not in record.model_fields_set:
+                raise ValueError("Missing trace record version")
             if isinstance(record, Summary):
                 summary = record
             else:

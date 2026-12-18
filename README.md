@@ -1,6 +1,6 @@
 # Segretrace
 
-Segretrace is a self-hosted Python library and CLI for finding database calls that block an asyncio event loop. It connects each observed SQL execution to the Python function and line that issued it when the source matches. It also reports slow, failed and incomplete executions.
+Segretrace is a self-hosted Python library and CLI for finding database calls that block an asyncio event loop. It connects each observed SQL execution to the Python function and line that issued it when the source matches. It also reports repeated reads and slow, failed or incomplete executions.
 
 The analyzer runs locally using Python syntax, runtime observations and deterministic rules. It makes **no LLM calls**. A small subset of SQLAlchemy Core reads can be converted to async after reviewing a proposed diff.
 
@@ -125,11 +125,18 @@ segretrace plan --root . "$run_dir/before.trace.jsonl" -o "$run_dir/review.plan.
 | Audit signal | What to check |
 | --- | --- |
 | `sync_on_loop` | A synchronous driver ran on an active event loop. Check the call path and session ownership. |
+| `repeated_read` | One source site made at least five successful individual SELECT calls in one explicit scope. Check for a loop that could fetch the same data in a single query. |
 | `slow_execution` | An execution reached the duration threshold, 100 ms by default. Check query plans, locks and the workload. |
 | `execution_error` | A database operation failed. Correlate the event with the test or application logs. |
 | `incomplete` | Capture ended with work in flight. Allow requests to finish and capture again. |
 
 One execution can trigger several signals. Unmatched events still appear in the audit. Dropped events block migration planning for the affected batch. Use one capture per process and a unique trace path per worker. Pass multiple trace files to `audit` or `plan` to aggregate them.
+
+To enable repeated-read detection, wrap each request or job in its own `with origin("GET /items"):` block as shown in the [Python API](#python-api). The label is stored verbatim. A fresh opaque ID keeps overlapping requests with the same label separate. Unscoped records, older traces without the ID, unmatched sites, batch operations and failures do not count toward this signal. It flags a possible N+1 pattern. It cannot establish identical SQL, parameters or database instances.
+
+Use `--repeat-threshold 3` to change the minimum. Counts include all qualifying calls, including those before the threshold was reached. `peak_reads` shows the largest group at that site. The audit tracks up to 50,000 recent combinations of scope, site, adapter, backend and driver per trace shard. An eviction produces a diagnostic because counts may be low. Adjust `--max-groups` for larger workloads.
+
+Run `python examples/repeated_reads.py` for a self-contained comparison. The demo checks that ten individual reads and a single batched read return the same items in the same order. Only the loop should trigger `repeated_read`.
 
 ### 3. Review and optionally apply a patch
 
@@ -182,6 +189,20 @@ print(plan("src", log).diff)
 ```
 
 SQLAlchemy engines are observed automatically during capture. For direct SQLite, aiosqlite or Psycopg 3 calls, use `log.driver(connection).execute(...)` or `executemany(...)`. Await asynchronous calls and keep the original connection for transaction control and cleanup.
+
+For synchronous Django workloads use the [Django execution wrapper](https://docs.djangoproject.com/en/5.2/topics/db/instrumentation/) on the connection in the thread doing the work. Apply it separately to each database alias you need. It records cursor-level evidence. ORM calls may be unmatched when the executing code falls outside your scan root. Django events are ineligible for automated migration.
+
+```python
+from django.db import connection
+from segretrace import audit, capture, origin
+
+with capture("src") as log, log.django(connection), origin("GET /items"):
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT 1")
+        print(cursor.fetchone())
+
+print(audit("src", log).json_line())
+```
 
 The default recorder omits raw SQL, bind values, credentials and returned rows. Origin labels are stored verbatim. Use stable labels without identifiers or secrets. Plans contain source excerpts. Keep traces and plans in access-controlled storage outside version control.
 

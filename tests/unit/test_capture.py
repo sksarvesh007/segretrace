@@ -155,3 +155,33 @@ def test_otlp():
     }
     (summary,) = import_otlp({"resourceSpans": [{"scopeSpans": [{"spans": [span, span]}]}]})
     assert summary.calls == 2 and "secret" not in summary.json_line()
+
+
+def test_django_hook_preserves_params_and_exceptions(tmp_path):
+    from types import SimpleNamespace
+
+    # The optional public benchmark runs Django itself. Keep unit tests dependency-free.
+    connection = SimpleNamespace(
+        vendor="sqlite",
+        Database=sqlite3,
+        execute_wrapper=lambda hook: hook,
+    )
+    params = [("sensitive",)]
+    context = {"connection": connection}
+
+    def execute(sql, values, many, ctx):
+        assert values is params and ctx is context
+        if many:
+            return params
+        raise RuntimeError("db error")
+
+    with capture(tmp_path) as log:
+        wrapper = log.django(connection)
+        assert wrapper(execute, "INSERT into tbl values (?)", params, True, context) is params
+        with pytest.raises(RuntimeError, match="db error"):
+            wrapper(execute, "SELECT ?", params, False, context)
+    a, b = log.events
+    assert a.adapter == "django" and a.backend == "sqlite" and a.driver == "sqlite3"
+    assert a.many and a.outcome == "ok" and b.outcome == "error"
+    assert "sensitive" not in a.json_line() and "db error" not in b.json_line()
+    assert not plan(tmp_path, log).edits

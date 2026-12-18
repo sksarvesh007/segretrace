@@ -43,3 +43,25 @@ def driver(capture, target):
         if isinstance(target, (Connection, Cursor)):
             return _Sync(capture, target, "psycopg")
     raise TypeError("Expected a SQLite, aiosqlite or Psycopg 3 connection or cursor")
+
+
+def django(capture, connection):
+    """Install the synchronous Django execution hook on this thread's connection."""
+    backend = connection.vendor
+    if backend not in {"sqlite", "postgresql", "mysql", "oracle"}:
+        backend = "unknown"
+    module = getattr(connection.Database, "__name__", "").split(".")[0]
+    if module not in {"sqlite3", "psycopg", "psycopg2", "MySQLdb", "oracledb", "cx_Oracle"}:
+        module = "unknown"
+
+    def wrapper(execute, sql, params, many, context):
+        token = capture.begin("django", backend, module, "sync", sql, many)
+        try:
+            result = execute(sql, params, many, context)
+        except BaseException as exc:
+            capture.finish(token, exc)
+            raise
+        capture.finish(token)
+        return result
+
+    return connection.execute_wrapper(wrapper)

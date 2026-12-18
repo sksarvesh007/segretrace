@@ -48,7 +48,8 @@ class Execution(Record):
     invocation: str
     site_id: str | None
     origin: str | None = None
-    adapter: Literal["sqlalchemy", "sqlite3", "aiosqlite", "psycopg"]
+    scope_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
+    adapter: Literal["sqlalchemy", "sqlite3", "aiosqlite", "psycopg", "django"]
     backend: str
     driver: str
     mode: Mode
