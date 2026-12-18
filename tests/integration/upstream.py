@@ -9,8 +9,6 @@ import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
-from tests.lab import cluster
-
 REVISION = "e4022a9502a6b61c857e3cbdaddc69e7219c9d53"
 ARCHIVE_HASH = "f7ab9220d25c804623677877d621d7c945ca7a78aaac31d66631b6ea759db23b"
 PROJECT = Path(__file__).resolve().parents[2]
@@ -18,6 +16,8 @@ PROJECT = Path(__file__).resolve().parents[2]
 
 @contextmanager
 def seeded_backend(backend: Path):
+    from tests.lab import cluster
+
     python = backend / ".venv/bin/python"
     with cluster() as url:
         env = {

@@ -92,7 +92,7 @@ The fixture ran the two releases' actual folder router and model with local test
 
 The original scanner indexed `db.query(...)` while the SQL executed at the outer `.all()`. It recorded all 5,200 older Open WebUI reads but linked none of them to a line. After indexing supported terminal calls on recognizable query chains, a [fresh retest](docs/benchmarks/webui-retest.json) linked **5,200 of 5,200** reads to `FolderTable.get_folders_by_user_id`. Old unmatched traces require fresh capture.
 
-Repeated scans of Prefect and MLflow had zero hits in the 256-entry parser cache. Large sequential scans and tracing overhead remain areas for improvement. See [measurements](#benchmarks).
+The old 256-entry parser cache missed every file on repeated scans of Django, Superset and Dify. It now retains at most 16,384 file revisions and 65,536 candidate sites per process. Each scan still reads and hashes files to detect edits, including changes that preserve size and timestamp. The cache holds site metadata and hashes, without the source bytes. New CLI processes start cold. See [measurements](#benchmarks).
 
 ## Analyze an application
 
@@ -186,6 +186,20 @@ SQLAlchemy engines are observed automatically during capture. For direct SQLite,
 The default recorder omits raw SQL, bind values, credentials and returned rows. Origin labels are stored verbatim. Use stable labels without identifiers or secrets. Plans contain source excerpts. Keep traces and plans in access-controlled storage outside version control.
 
 ## Benchmarks
+
+### Repositories above 50,000 GitHub stars
+
+The [source manifest](benchmarks/public/large.json) pins the repositories, subdirectories, GitHub star counts at selection, and Python tree hashes. The [paired scans](docs/benchmarks/large-repos.json) compare the scanner with [6efb1fd](https://github.com/sksarvesh007/segretrace/commit/6efb1fd420b5e615f6440746feb4e430bf7caaf8). Each version ran three cold and repeat pairs per tree on macOS arm64 with CPython 3.14.2. Cold means an empty scanner cache. Timings include reads and hashing, exclude downloads and serialization, and leave OS file caching enabled. The benchmark checks the full inventory hash, including diagnostics. A candidate call in source requires runtime evidence before drawing conclusions about database behavior.
+
+Run the static benchmark from this checkout. It downloads archives using curl and reads only regular Python sources. Use Python 3.14 for the newest syntax in Dify and Home Assistant. Python 3.12 reported one syntax diagnostic in each. The optional comparison uses an earlier trusted checkout, and the live star check needs access to GitHub's public API.
+
+```sh
+baseline=$(mktemp -d)
+git archive 6efb1fd src | tar -x -C "$baseline"
+uv run --python 3.14 --locked python -m benchmarks.public.large --baseline-src "$baseline/src" --refresh-stars
+```
+
+### Earlier measurements
 
 The [baseline data](docs/benchmarks/results.json) covers 2,125 Python files across six repositories and seven revisions or source trees. The HTTP workloads used 26,000 control and 26,000 traced requests. Segretrace recorded 46,800 SQL executions with zero drops. The original 5,200 unmatched calls came from one legacy ORM expression, covered in the separate retest above.
 

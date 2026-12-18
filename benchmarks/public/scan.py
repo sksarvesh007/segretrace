@@ -16,6 +16,7 @@ from segretrace.analysis.scan import scan_source
 from tests.integration.upstream import REVISION
 
 TARGETS = {
+    "fastapi": ("fastapi/fastapi", "0.119.1", "fastapi"),
     "template": ("fastapi/full-stack-fastapi-template", REVISION, "backend/app"),
     "flask": ("pallets/flask", "3.1.2", "src/flask"),
     "sqlalchemy": ("sqlalchemy/sqlalchemy", "rel_2_0_45", "lib/sqlalchemy"),
@@ -52,20 +53,25 @@ def extract(stream, folder, root):
     return hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
 
 
+def download_tree(repo, revision, folder, root):
+    url = f"https://codeload.github.com/{repo}/tar.gz/{revision}"
+    with subprocess.Popen(
+        ["curl", "-qfsSL", "--max-time", "240", url], stdout=subprocess.PIPE
+    ) as download:
+        tree = extract(download.stdout, folder, root)
+        # Consume the archive trailer before waiting for curl.
+        while download.stdout.read(65536):
+            pass
+        if download.wait():
+            raise RuntimeError(f"Failed to fetch {url}")
+    return tree
+
+
 def measure(name):
     repo, revision, folder = TARGETS[name]
-    url = f"https://codeload.github.com/{repo}/tar.gz/{revision}"
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        with subprocess.Popen(
-            ["curl", "-qfsSL", "--max-time", "240", url], stdout=subprocess.PIPE
-        ) as download:
-            tree = extract(download.stdout, folder, root)
-            # Consume the archive trailer before waiting for curl.
-            while download.stdout.read(65536):
-                pass
-            if download.wait():
-                raise RuntimeError(f"Failed to fetch {url}")
+        tree = download_tree(repo, revision, folder, root)
         scan_source.cache_clear()
         start = perf_counter()
         first = scan(root)

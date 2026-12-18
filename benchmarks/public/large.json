@@ -1,0 +1,58 @@
+{
+  "flask": {
+    "repo": "pallets/flask",
+    "stars": 73630,
+    "checked_at": "2026-12-18T16:49:12Z",
+    "revision": "3.1.2",
+    "folder": "src/flask",
+    "tree_sha256": "2981cd5987fa4be85b5ef0aaa79f6318814fbfe23f3106e8acb0b2ef28e8eb2a"
+  },
+  "fastapi": {
+    "repo": "fastapi/fastapi",
+    "stars": 105531,
+    "checked_at": "2026-12-18T16:49:11Z",
+    "revision": "0.119.1",
+    "folder": "fastapi",
+    "tree_sha256": "fc95cd8a8cd7534a106cb3cdbde544e45ee00f6343512e644875b6e839d38e28"
+  },
+  "django": {
+    "repo": "django/django",
+    "stars": 90206,
+    "checked_at": "2026-12-18T16:49:13Z",
+    "revision": "5.2.12",
+    "folder": "django",
+    "tree_sha256": "f5cb2c8ac7c51de8e9754edc7bb55bcb8496a461490c7e52ac9a61ffaed2f829"
+  },
+  "webui": {
+    "repo": "open-webui/open-webui",
+    "stars": 161431,
+    "checked_at": "2026-12-18T16:49:13Z",
+    "revision": "v0.9.0",
+    "folder": "backend/open_webui",
+    "tree_sha256": "83856041b84f9b69a091fd5dd7726c9091cfb181da7db2d953e1ebd351cb2b36"
+  },
+  "superset": {
+    "repo": "apache/superset",
+    "stars": 76015,
+    "checked_at": "2026-12-18T16:49:14Z",
+    "revision": "7f6e845dc561c7b0506058e32831294091d82d0e",
+    "folder": "superset",
+    "tree_sha256": "bf8df384053fc7864308863686cc646b44115f4d410e8bddd99bbd13bd8ee97e"
+  },
+  "dify": {
+    "repo": "langgenius/dify",
+    "stars": 163286,
+    "checked_at": "2026-12-18T16:49:15Z",
+    "revision": "5d3ca6fcb799afbe9d9e88156aac4305c518e357",
+    "folder": "api",
+    "tree_sha256": "17278697323434fffe76976858ad75aafbd8f0208945dc8d6cac192fef27f610"
+  },
+  "recorder": {
+    "repo": "home-assistant/core",
+    "stars": 93005,
+    "checked_at": "2026-12-18T16:49:16Z",
+    "revision": "608916eb925fa66f30fb3917a28c0b9c66dfc615",
+    "folder": "homeassistant/components/recorder",
+    "tree_sha256": "6fad861f6a00fda693ffb8646e893a5fa2c1bb797fda3528f6406ece14531307"
+  }
+}
