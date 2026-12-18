@@ -8,5 +8,21 @@ dist/
 .segretrace/
 *.trace.jsonl
 *.plan.json
-*.md
+# Keep local planning and working notes out of the public repository.
+*.[mM][dD]
+*.[mM][aA][rR][kK][dD][oO][wW][nN]
 !/README.md
+
+# Local settings, credentials and generated output
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.report.json
+*.sqlite
+*.sqlite3
+*.db
+*.log
+.DS_Store
+build/

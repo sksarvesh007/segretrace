@@ -1,105 +1,224 @@
 # Segretrace
 
-Segretrace maps SQLAlchemy executions to Python functions and identifies synchronous database calls running on an asyncio event loop. It can generate and apply a reviewed patch for a small SQLAlchemy Core read pattern. The library runs on your infrastructure and uses Python syntax, execution evidence and deterministic rules with zero LLM calls.
+Segretrace is a self-hosted Python library and CLI for finding database calls that block an asyncio event loop. It connects each observed SQL execution to the Python function and line that issued it when the source matches. It also reports slow, failed and incomplete executions.
 
-## Investigate database performance
+The analyzer runs locally using Python syntax, runtime observations and deterministic rules. It makes **no LLM calls**. A small subset of SQLAlchemy Core reads can be converted to async after reviewing a proposed diff.
 
-Benchmark tooling includes public-project scans and reproducible workloads under `benchmarks/` and `docs/benchmarks/`.
+[Setup](#setup) · [Findings](#verified-findings) · [Analyze an application](#analyze-an-application) · [Tracing services](#connect-a-tracing-service) · [Benchmarks](#benchmarks)
 
-After recording a trace, use the read-only audit command to flag synchronous SQL on an event loop, failed or incomplete executions and calls crossing a duration threshold. The default is 100 ms.
+## Setup
+
+### 1. Get the source
+
+Use macOS or Linux with Git and [uv](https://docs.astral.sh/uv/getting-started/installation/). The examples use a POSIX shell. The first walkthrough uses in-memory SQLite and needs no database server, credentials or tracing backend.
 
 ```sh
-segretrace audit --root . --slow-ms 50 test.trace.jsonl
-segretrace audit --root . --json test.trace.jsonl
+git clone https://github.com/sksarvesh007/segretrace.git
+cd segretrace
+uv --version
 ```
 
-The library equivalent is `audit(root, trace, slow_ms=50)`. Each category is counted independently, so a single slow, failed call can produce multiple signals. Unmatched events retain their signals without a source location. Review the surrounding code and reproduce the behavior before treating a signal as a defect. Audit never edits code or opens pull requests.
+### 2. Install Python and dependencies
 
-## Connect an existing tracing service
-
-Use Jaeger, Grafana Tempo or Zipkin directly. Install the package in your analysis environment, then specify the query endpoint and service name. For example, with a Bearer token supplied through `SEGRETRACE_TOKEN`, run
+Use [CPython 3.12](https://docs.astral.sh/uv/guides/install-python/) for the tested configuration. The lockfile includes development dependencies. The extras install the PostgreSQL and async SQLite drivers.
 
 ```sh
-segretrace connect jaeger --endpoint https://traces.example.org --service orders --auth bearer --check
-segretrace connect jaeger --endpoint https://traces.example.org --service orders --auth bearer --root .
-```
-
-The second command summarizes database calls, errors and elapsed time from the last 15 minutes. The optional checkout enables source matching. Provider clients and authentication handling live in `src/segretrace/connectors/`.
-
-## Try the full workflow
-
-Use CPython 3.12, uv and PostgreSQL 16 binaries on macOS or Linux. Set `PG_BIN` to a directory containing `initdb`, `pg_ctl` and `postgres` if detection fails. Run the database tests as an ordinary OS user.
-
-```sh
+uv python install 3.12
 uv sync --locked --all-extras
-uv run segretrace scan --root examples
-uv run python -m pytest -q tests/integration/test_postgres.py
+. .venv/bin/activate
+segretrace --help
+python -m pytest -q tests/unit
 ```
 
-The test creates a temporary cluster, seeds independent databases and runs [the mixed workload](examples/mixed.py) from a disposable checkout. It verifies a CLI patch, HTTP response parity, cancellation under a database lock, SQL error handling, a clean second plan, and cluster cleanup. The example expects the lab's seeded database.
+Run the activation command again when opening a new shell. Alternatively, prefix commands with `uv run` from the checkout.
 
-## Trace your own app
+### 3. Trace two SQLite reads
 
-Install the wheel with your application's Python dependencies. Run the following commands from the checkout, using your usual test command after `--`. The trace command executes the supplied script or module in the current interpreter. Static scanning only reads source files.
+The [demo](examples/sqlite_demo.py) calls the same synchronous function twice. One call runs directly on the event loop. The other runs on a worker thread.
 
 ```sh
-segretrace scan --root . --json
-segretrace trace --root . -o test.trace.jsonl -- -m pytest -q
-segretrace plan --root . test.trace.jsonl -o review.plan.json
+run_dir=$(mktemp -d)
+segretrace scan --root examples
+segretrace trace --root examples -o "$run_dir/demo.trace.jsonl" -- examples/sqlite_demo.py
+segretrace audit --root examples "$run_dir/demo.trace.jsonl"
+segretrace plan --root examples "$run_dir/demo.trace.jsonl"
 ```
 
-Read the displayed diff and verify the covered call paths and driver configuration. To apply it in a working copy and rerun the same workload, use a fresh output filename.
+Both reads return 42. Expect **two executions, one `sync_on_loop` signal, zero unmatched and zero dropped**. The plan reports `mixed_execution_contexts` for `read_value` because the same call site ran in two contexts. It leaves the file unchanged. Other functions in the examples directory appear as `unobserved`.
+
+### 4. Test PostgreSQL and the migration workflow
+
+This step is optional for SQLite and remote trace reports. Install PostgreSQL 16 with `initdb`, `pg_ctl`, `postgres` and the `pg_stat_statements` extension. On macOS with Homebrew, run
 
 ```sh
-segretrace apply --root . review.plan.json
-segretrace trace --root . -o after.trace.jsonl -- -m pytest -q
-segretrace plan --root . after.trace.jsonl
+brew install postgresql@16
+export PG_BIN="$(brew --prefix postgresql@16)/bin"
 ```
 
-The CLI uses exclusive output files and fails on stale or inconsistent edits. A saved plan contains source excerpts. Treat it like the source checkout. Offline packaging tools live under `ops/`.
+On Linux, install the PostgreSQL 16 server and matching contributed extensions through your distribution. If auto-detection fails, set `PG_BIN` to the directory containing the PostgreSQL 16 binaries, for example `/usr/lib/postgresql/16/bin` on Debian-based systems.
+
+Run as an ordinary OS user. The [lab](tests/lab.py) creates a temporary loopback cluster, seeds it and shuts it down. It does not require an existing database.
+
+```sh
+python -m pytest -q -rs tests/integration/test_postgres.py
+python -m pytest -q
+```
+
+Check the skip summary if the PostgreSQL tests do not run. The lab exercises [mixed.py](examples/mixed.py) on separate seeded databases, verifies the [expected diff](tests/fixtures/mixed.diff), compares HTTP responses, tests cancellation and errors, and checks that a second plan has no edits.
+
+## Verified findings
+
+The investigations below established performance and correctness defects. **No security vulnerability or exploit was confirmed.** Segretrace supplied execution evidence. Source review and regression tests established the causes. The upstream patches were prepared separately with coding assistance. The CLI does not automatically file pull requests.
+
+### Open WebUI — synchronous SQL inside an async route
+
+The [0.8.12 folder route](https://github.com/open-webui/open-webui/blob/v0.8.12/backend/open_webui/routers/folders.py#L48-L70) called a [synchronous ORM query](https://github.com/open-webui/open-webui/blob/v0.8.12/backend/open_webui/models/folders.py#L155-L158) on the event-loop thread. Time spent waiting for the database could delay other coroutines on that loop. [Version 0.9.0](https://github.com/open-webui/open-webui/blob/v0.9.0/backend/open_webui/models/folders.py#L158-L161) already awaited the query. No upstream change was needed.
+
+The fixture ran the two releases' actual folder router and model with local test dependencies and SQLite. The [audit comparison](docs/benchmarks/audit-smoke.json) flagged 20 of 20 older requests and zero of 20 newer requests. It did not exercise the full Open WebUI deployment.
+
+### SQLAdmin — a discarded query for relationship choices
+
+[The relationship form builder](https://github.com/smithyhq/sqladmin/blob/8a4d9e1fcb724208b2bb7e80f252c7ed31b49282/sqladmin/forms.py#L207-L249) evaluated an awaited default before calling `dict.setdefault`. Even when the caller supplied choices, it loaded and formatted every related row. With 1,000 synthetic users, the proposed fix reduced the SELECT count from one to zero for both a custom list and an empty list. Omitting the key still loaded all 1,000 choices in one SELECT.
+
+[PR #1204](https://github.com/smithyhq/sqladmin/pull/1204) · [Reproduction](docs/benchmarks/reproduce_sqladmin.py) · [Before](docs/benchmarks/sql-trace-before.jsonl) · [After](docs/benchmarks/sql-trace-after.jsonl)
+
+### Advanced Alchemy — page bounds discarded the count
+
+[The query repository](https://github.com/litestar-org/advanced-alchemy/blob/f4750aa83a7cab1817ec4b412961681494ca9474/advanced_alchemy/repository/_async.py#L3725-L3748) kept `LIMIT` and `OFFSET` on an aggregate count. An offset of one skipped the sole result row. A zero limit also suppressed it. The SQL executed successfully, so detecting the failure required checking the application result.
+
+[PR #965](https://github.com/litestar-org/advanced-alchemy/pull/965) clears pagination and ordering on the count while retaining them on the data page. It covers sync and async `count()` and the two-query path of `get_many_and_count()`. Six regression cases failed on the original revision. The patched [repository tests](docs/benchmarks/patches/advanced-alchemy.patch) passed all 386 cases locally.
+
+### Segretrace — source attribution and performance limits
+
+The original scanner indexed `db.query(...)` while the SQL executed at the outer `.all()`. It recorded all 5,200 older Open WebUI reads but linked none of them to a line. After indexing supported terminal calls on recognizable query chains, a [fresh retest](docs/benchmarks/webui-retest.json) linked **5,200 of 5,200** reads to `FolderTable.get_folders_by_user_id`. Old unmatched traces require fresh capture.
+
+Repeated scans of Prefect and MLflow had zero hits in the 256-entry parser cache. Large sequential scans and tracing overhead remain areas for improvement. See [measurements](#benchmarks).
+
+## Analyze an application
+
+### 1. Install Segretrace in the application's test environment
+
+From the Segretrace checkout, build a wheel. Replace the example application path with your checkout. Use a disposable branch and a test database, since `trace` executes the supplied program with its usual permissions.
+
+```sh
+wheel_dir=$(mktemp -d)
+uv build --wheel --out-dir "$wheel_dir"
+cd /path/to/your/application
+. .venv/bin/activate
+uv pip install --python "$VIRTUAL_ENV/bin/python" "$wheel_dir"/segretrace-*.whl
+```
+
+The application environment needs its own test dependencies and database driver. Run the remaining commands from that same application directory and use the same source revision for capture and analysis.
+
+### 2. Scan, capture and audit
+
+```sh
+run_dir=$(mktemp -d)
+segretrace scan --root .
+segretrace trace --root . -o "$run_dir/before.trace.jsonl" -- -m pytest -q
+segretrace audit --root . --slow-ms 50 "$run_dir/before.trace.jsonl"
+segretrace plan --root . "$run_dir/before.trace.jsonl" -o "$run_dir/review.plan.json"
+```
+
+`scan` reads source without importing the app. Replace `-m pytest -q` with the module or script that exercises your workload. Add `--json` to `scan`, `audit` or `plan` for machine-readable output. Use a fresh output path each time.
+
+| Audit signal | What to check |
+| --- | --- |
+| `sync_on_loop` | A synchronous driver ran on an active event loop. Check the call path and session ownership. |
+| `slow_execution` | An execution reached the duration threshold, 100 ms by default. Check query plans, locks and the workload. |
+| `execution_error` | A database operation failed. Correlate the event with the test or application logs. |
+| `incomplete` | Capture ended with work in flight. Allow requests to finish and capture again. |
+
+One execution can trigger several signals. Unmatched events still appear in the audit. Dropped events block migration planning for the affected batch. Use one capture per process and a unique trace path per worker. Pass multiple trace files to `audit` or `plan` to aggregate them.
+
+### 3. Review and optionally apply a patch
+
+Read the diff printed by `plan`. The current rule accepts a locally owned SQLAlchemy Core engine, a simple buffered SELECT in an existing top-level coroutine, and observed synchronous PostgreSQL access through Psycopg 3 on the event loop. Verify the dialect and ownership across deployments. Shared sessions, writes, streaming, SQLite and general ORM migrations are outside this rule.
+
+Only run `apply` on a reviewed plan with eligible edits and a clean working tree.
+
+```sh
+segretrace apply --root . "$run_dir/review.plan.json"
+git diff
+segretrace trace --root . -o "$run_dir/after.trace.jsonl" -- -m pytest -q
+segretrace audit --root . --slow-ms 50 "$run_dir/after.trace.jsonl"
+segretrace plan --root . "$run_dir/after.trace.jsonl"
+```
+
+Compare results and errors, then check that the intended edit no longer appears. The public application benchmarks produced no automatic rewrites. The controlled PostgreSQL lab exercises the supported conversion.
+
+## Connect a tracing service
+
+Use a backend's query endpoint and an existing service name. Supply credentials through environment variables using your secret manager. Remote addresses require HTTPS. Loopback also accepts HTTP. Use `--ca-file` for a private certificate authority.
+
+| Provider | Local example | Authentication example | Environment variables |
+| --- | --- | --- | --- |
+| Jaeger Query v3 | `http://127.0.0.1:16686` | `--auth bearer` | `SEGRETRACE_TOKEN` |
+| Grafana Tempo | `http://127.0.0.1:3200` | `--auth basic` | `SEGRETRACE_USERNAME` and `SEGRETRACE_PASSWORD` |
+| Zipkin v2 | `http://127.0.0.1:9411` | `--auth api-key` | `SEGRETRACE_API_KEY` |
+
+Choose the authentication method your gateway accepts. All three support the listed methods and `--auth none`. Replace the host, tenant and service in these examples. Start with `--check`, then remove it for a report.
+
+```sh
+segretrace connect jaeger --endpoint https://jaeger.example.org --service orders --auth bearer --check
+segretrace connect jaeger --endpoint https://jaeger.example.org --service orders --auth bearer --root .
+segretrace connect tempo --endpoint https://tempo.example.org --service orders --auth basic --tenant team-a --root .
+segretrace connect zipkin --endpoint https://zipkin.example.org --service orders --auth api-key --lookback 3600 --json
+```
+
+The default window is 15 minutes. Remote reports are read-only. A source location from a span cannot prove which Python thread ran a call. Use native capture to evaluate migrations.
 
 ## Python API
 
 ```python
-from segretrace import capture, origin, plan
+from segretrace import audit, capture, origin, plan
 
-with capture("src", output="workload.trace.jsonl") as log:
+with capture("src") as log:
     with origin("inventory refresh"):
-        run_inventory_refresh()  # Your application's entry point
+        run_inventory_refresh()  # Replace with your application call.
 
-report = plan("src", log)
-print(report.diff)
-for finding in report.findings:
-    print(finding.site.function, finding.operations, finding.lanes, finding.reason)
+print(audit("src", log, slow_ms=50).json_line())
+print(plan("src", log).diff)
 ```
 
-Use `scan(root)` for an inventory, `read_trace(path)` for individual records and `apply(root, report)` to write reviewed changes. Sites use repo-relative paths, source hashes and UTF-8 byte positions. The CLI displays one-based positions. Use the same root and source revision for capture and planning. If the source digest, call position or compiled function cannot be matched, the event contributes to the unmatched count.
+SQLAlchemy engines are observed automatically during capture. For direct SQLite, aiosqlite or Psycopg 3 calls, use `log.driver(connection).execute(...)` or `executemany(...)`. Await asynchronous calls and keep the original connection for transaction control and cleanup.
 
-## Supported behavior
+The default recorder omits raw SQL, bind values, credentials and returned rows. Origin labels are stored verbatim. Use stable labels without identifiers or secrets. Plans contain source excerpts. Keep traces and plans in access-controlled storage outside version control.
 
-| Input | What Segretrace does |
-| --- | --- |
-| SQLAlchemy 2.0 Core, ORM and SQLModel through SQLAlchemy engines | Captures cursor executions, execution mode, timing, outcome and matching source sites. Framework helpers and implicit I/O can be unmatched. |
-| SQLite, aiosqlite and Psycopg 3 directly | Use `log.driver(connection_or_cursor).execute(...)` or `.executemany(...)` inside a capture. Await async operations. Keep the original object for transactions, fetches and cleanup. |
-| PostgreSQL 16 counters | `snapshot(psycopg_connection, server_alias)` and `delta(before, after)` in `segretrace.connectors.workload` return aggregate evidence from `pg_stat_statements`. |
-| OpenTelemetry | `import_otlp(payload)` in the same module summarizes OTLP JSON database client spans by backend and operation. |
-| Jaeger Query v3, Tempo and Zipkin v2 | `connect(Connection(...))` runs a read-only query against a configured backend and returns a sanitized workload report. |
-| Source migration | One local, buffered SQLAlchemy Core read inside an existing top-level coroutine, observed on PostgreSQL with synchronous Psycopg 3 on the event-loop thread. |
+## Benchmarks
 
-The first migration rule expects the ownership pattern in `examples/mixed.py::inline`. It recognizes a unique SQLAlchemy import, a module-level Core table with simple columns, an engine built from a URL argument, one connection, one `select(table)` with optional column ordering, immediate `result.all()`, and disposal in `finally`. The resulting function uses an async engine, `async with`, awaited execution and awaited disposal. The buffered result is consumed synchronously.
+The [baseline data](docs/benchmarks/results.json) covers 2,125 Python files across six repositories and seven revisions or source trees. The HTTP workloads used 26,000 control and 26,000 traced requests. Segretrace recorded 46,800 SQL executions with zero drops. The original 5,200 unmatched calls came from one legacy ORM expression, covered in the separate retest above.
 
-The URL argument must consistently select the PostgreSQL Psycopg 3 dialect across deployments. A trace establishes what happened during that run. Review other configurations before applying a patch. Shared pools, ORM sessions, writes, dynamic queries, streaming and sync caller propagation stay outside the conversion rule. The detector reports supported observations even when conversion is unavailable.
+| Workload | Client threads | Control p95 | Traced p95 | Change |
+| --- | ---: | ---: | ---: | ---: |
+| FastAPI template | 1 | 2.315 ms | 2.392 ms | +3.34% |
+| FastAPI template | 12 | 33.235 ms | 34.879 ms | +4.95% |
+| Flaskr | 1 | 0.382 ms | 0.464 ms | +21.35% |
+| Open WebUI 0.8.12 | 1 | 0.899 ms | 1.008 ms | +12.14% |
+| Open WebUI 0.9.0 | 1 | 0.996 ms | 1.074 ms | +7.83% |
 
-## Project layout
+These are medians of four batch p95 values per condition, using local test clients on macOS arm64 with Python 3.12. A separate synthetic burst of 5,200 tasks sharing 12 PostgreSQL connections measured 1,286.7 ms traced p95, mostly pool wait. Tracing overhead exceeded the 10% target in both synthetic runs. Employee count alone cannot predict deployment capacity.
 
-| Directory | Responsibility |
-| --- | --- |
-| `src/segretrace/analysis/` | Static discovery, evidence classification, LibCST edits and verified application |
-| `src/segretrace/tracing/` | Runtime attribution, capture lifecycle, bounded background export and trace readers |
-| `src/segretrace/connectors/` | Direct driver adapters, trace provider clients, authentication and workload analysis |
-| `src/segretrace/models.py` and `cli.py` | Versioned data contracts and command-line entry points |
-| `tests/unit/`, `tests/integration/`, `tests/fixtures/` | Rule regressions, local application runs and pinned public source cases |
-| `benchmarks/` | Seeded source and trace workloads and live PostgreSQL stress tests |
-| `ops/` | Offline distribution tooling |
+Run these optional commands from the Segretrace checkout. Public benchmarks need `curl` and internet access. The static scan reads files only. The HTTP and upstream tests execute pinned third-party code, so use an isolated test environment.
 
-Run `uv run python -m pytest -q` for the local suite. The optional commands `uv run python -m tests.integration.upstream` and `uv run python -m tests.integration.public_sources` fetch pinned public fixtures. The former runs the FastAPI template's item tests. The latter analyzes source without importing the projects.
+```sh
+python -m benchmarks.public.scan
+python -m benchmarks.public webui-before webui-after --pairs 1 --requests 20
+python -m benchmarks.public flaskr webui-before webui-after template
+python -m benchmarks.public template --concurrency 12
+python -m tests.integration.upstream
+python -m tests.integration.flaskr_runner
+python -m tests.integration.public_sources --native --postgres
+python -m benchmarks.load --concurrency 64
+python -m benchmarks.load --concurrency 5200
+```
+
+## Offline installation
+
+On a connected build host matching the target OS, architecture and Python version, run `python ops/wheelhouse.py dist/wheelhouse`. Choose a new output directory. Transfer the resulting folder to the isolated host, then run the following from its parent directory.
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install --no-index --find-links wheelhouse --require-hashes -r wheelhouse/requirements.txt
+.venv/bin/segretrace --help
+```
