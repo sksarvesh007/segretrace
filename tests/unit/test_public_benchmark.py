@@ -99,3 +99,21 @@ def test_suite_uses_sum_of_per_tree_medians():
     totals = report(rows)["totals"]
     assert totals["files"] == 6 and totals["sites"] == 4
     assert totals["repeat_ms"] == {"baseline": 20, "current": 10, "speedup": 2}
+
+
+def test_streaming_audit_shards():
+    from benchmarks.replay import benchmark
+
+    result = benchmark(shards=3, scopes=14, window=5)
+    assert result["synthetic_events"] == 210
+    assert result["flagged_reads"] == 168
+    assert not result["diagnostics"] and result["max_reads_per_scope"] == 8
+    with pytest.raises(ValueError):
+        benchmark(scopes=3)
+
+
+def test_parent_comparison_rejects_changed_source():
+    from benchmarks.public.projects import reuse_parent_ids
+
+    with pytest.raises(ValueError, match="Unexpected upstream"):
+        reuse_parent_ids("folders = []")

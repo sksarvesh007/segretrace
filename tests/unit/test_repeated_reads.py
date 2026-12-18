@@ -57,6 +57,7 @@ def test_scoped_reads_reach_cli_and_preserve_privacy(tmp_path, read_event, capsy
     assert json.loads(capsys.readouterr().out) == report.model_dump(mode="json")
     assert main(args) == 0
     assert "peak_reads=7" in capsys.readouterr().out
+    assert main(args + ["--fail-on", "repeated_read"]) == 1
 
 
 def test_interleaving_and_first_duration(tmp_path, read_event):

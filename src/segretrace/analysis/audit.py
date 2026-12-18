@@ -3,18 +3,21 @@
 import math
 from collections import OrderedDict
 from pathlib import Path
-from typing import Literal
+from typing import Literal, get_args
 
 from ..models import Record, Site, Summary
 from ..tracing.capture import Capture
 from ..tracing.storage import read_trace
 from .scan import scan
 
+IssueCategory = Literal[
+    "sync_on_loop", "slow_execution", "execution_error", "incomplete", "repeated_read"
+]
+AUDIT_SIGNALS = (*get_args(IssueCategory), "unmatched", "dropped", "diagnostics", "empty")
+
 
 class Issue(Record):
-    category: Literal[
-        "sync_on_loop", "slow_execution", "execution_error", "incomplete", "repeated_read"
-    ]
+    category: IssueCategory
     site: Site | None
     occurrences: int
     max_duration_ns: int
@@ -29,6 +32,17 @@ class Audit(Record):
     repeat_threshold: int = 5
     issues: tuple[Issue, ...]
     diagnostics: tuple[str, ...]
+
+    @property
+    def signals(self) -> frozenset[str]:
+        """Return issue categories and evidence quality signals present in this audit."""
+        found = {issue.category for issue in self.issues}
+        for name in ("unmatched", "dropped", "diagnostics"):
+            if getattr(self, name):
+                found.add(name)
+        if not self.executions:
+            found.add("empty")
+        return frozenset(found)
 
 
 def audit(root, trace, *, slow_ms=100.0, repeat_threshold=5, max_groups=50_000) -> Audit:

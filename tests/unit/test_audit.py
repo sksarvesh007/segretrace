@@ -87,3 +87,35 @@ def test_terminal_methods_require_a_recognizable_query_chain(tmp_path):
 def test_invalid_threshold(tmp_path, value):
     with pytest.raises(ValueError):
         audit(tmp_path, [], slow_ms=value)
+
+
+def test_ci_gate_is_opt_in_and_preserves_json(tmp_path, capsys):
+    trace = tmp_path / "trace.jsonl"
+    with capture(tmp_path, output=trace, limit=1) as log:
+        for _ in range(2):
+            with log.observe("sqlite3", "select 1"):
+                pass
+    args = ["audit", str(trace), "--root", str(tmp_path), "--json"]
+    assert main(args) == 0
+    original = capsys.readouterr().out
+    assert main(args + ["--fail-on", "empty"]) == 0
+    capsys.readouterr()
+    assert main(args + ["--fail-on", "unmatched", "--fail-on", "dropped"]) == 1
+    output = capsys.readouterr()
+    assert output.out == original
+    assert "Audit failed on dropped, unmatched" in output.err
+    assert json.loads(output.out)["executions"] == 1
+
+
+def test_ci_gate_flags_empty_traces_and_scanner_diagnostics(tmp_path, capsys):
+    (tmp_path / "broken.py").write_text("def (")
+    trace = tmp_path / "trace.jsonl"
+    with capture(tmp_path, output=trace):
+        pass
+    assert audit(tmp_path, trace).signals == {"empty", "diagnostics"}
+    args = ["audit", str(trace), "--root", str(tmp_path)]
+    assert main(args + ["--fail-on", "empty"]) == 1
+    assert main(args + ["--fail-on", "diagnostics"]) == 1
+    with pytest.raises(SystemExit) as invalid:
+        main(args + ["--fail-on", "not-a-signal"])
+    assert invalid.value.code == 2

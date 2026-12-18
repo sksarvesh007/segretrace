@@ -76,6 +76,12 @@ The [0.8.12 folder route](https://github.com/open-webui/open-webui/blob/v0.8.12/
 
 The fixture ran the two releases' actual folder router and model with local test dependencies and SQLite. The [audit comparison](docs/benchmarks/audit-smoke.json) flagged 20 of 20 older requests and zero of 20 newer requests. It did not exercise the full Open WebUI deployment.
 
+### Open WebUI — repeated folder lookups
+
+The [0.9.0 folder listing](https://github.com/open-webui/open-webui/blob/v0.9.0/backend/open_webui/routers/folders.py#L70-L76) loaded the user's folders and then looked up the same parent separately for each of ten children in the fixture. Across 3,000 traced requests, the audit attributed 30,000 repeated reads to [the parent lookup](https://github.com/open-webui/open-webui/blob/v0.9.0/backend/open_webui/models/folders.py#L121-L130). All of those calls were async.
+
+A controlled local change reused the loaded folder IDs. SQL fell from **11 reads to 1 per request** with identical response bytes for this fixture. The untraced p95 fell from 4.85 ms to 1.29 ms. This experiment covers an intact single-user folder tree. It does not test concurrency, permission changes or corrupted hierarchies. A [later upstream revision](https://github.com/open-webui/open-webui/blob/1a60bc562b5f002cefe136332f30d54bfefac7c5/backend/open_webui/routers/folders.py#L140-L164) already checks parent IDs in memory.
+
 ### SQLAdmin — a discarded query for relationship choices
 
 [The relationship form builder](https://github.com/smithyhq/sqladmin/blob/8a4d9e1fcb724208b2bb7e80f252c7ed31b49282/sqladmin/forms.py#L207-L249) evaluated an awaited default before calling `dict.setdefault`. Even when the caller supplied choices, it loaded and formatted every related row. With 1,000 synthetic users, the proposed fix reduced the SELECT count from one to zero for both a custom list and an empty list. Omitting the key still loaded all 1,000 choices in one SELECT.
@@ -86,7 +92,7 @@ The fixture ran the two releases' actual folder router and model with local test
 
 [The query repository](https://github.com/litestar-org/advanced-alchemy/blob/f4750aa83a7cab1817ec4b412961681494ca9474/advanced_alchemy/repository/_async.py#L3725-L3748) kept `LIMIT` and `OFFSET` on an aggregate count. An offset of one skipped the sole result row. A zero limit also suppressed it. The SQL executed successfully, so detecting the failure required checking the application result.
 
-[PR #965](https://github.com/litestar-org/advanced-alchemy/pull/965) clears pagination and ordering on the count while retaining them on the data page. It covers sync and async `count()` and the two-query path of `get_many_and_count()`. Six regression cases failed on the original revision. The patched [repository tests](docs/benchmarks/patches/advanced-alchemy.patch) passed all 386 cases locally.
+[PR #965](https://github.com/litestar-org/advanced-alchemy/pull/965) clears pagination and ordering on the count while retaining them on the data page. It covers sync and async `count()` and the two-query path of `get_many_and_count()`. Six regression cases failed on the original revision. The patched [repository tests](docs/benchmarks/patches/advanced-alchemy.patch) passed all 386 cases locally. The [PostgreSQL reproduction](docs/benchmarks/reproduce_advanced_alchemy.py) also passed all six cases at [the PR revision](https://github.com/litestar-org/advanced-alchemy/commit/ad1631c51137fdb562ff02697f033722800a85f2) on PostgreSQL 16 with Psycopg 3. To repeat it, make that checkout available on `PYTHONPATH` in the development environment and run `python -m docs.benchmarks.reproduce_advanced_alchemy` from Segretrace.
 
 ### Segretrace — source attribution and performance limits
 
@@ -137,6 +143,15 @@ To enable repeated-read detection, wrap each request or job in its own `with ori
 Use `--repeat-threshold 3` to change the minimum. Counts include all qualifying calls, including those before the threshold was reached. `peak_reads` shows the largest group at that site. The audit tracks up to 50,000 recent combinations of scope, site, adapter, backend and driver per trace shard. An eviction produces a diagnostic because counts may be low. Adjust `--max-groups` for larger workloads.
 
 Run `python examples/repeated_reads.py` for a self-contained comparison. The demo checks that ten individual reads and a single batched read return the same items in the same order. Only the loop should trigger `repeated_read`.
+
+For continuous integration, select which signals should fail a run. Each `--fail-on` adds a condition. The full report stays on standard output and the reason for failure goes to standard error.
+
+```sh
+segretrace audit --root . --json --fail-on sync_on_loop --fail-on repeated_read \
+  --fail-on dropped --fail-on empty --fail-on diagnostics "$run_dir/before.trace.jsonl"
+```
+
+An audit exits with 1 if any selected signal occurs, 2 for invalid input, and 0 otherwise. Add `--fail-on unmatched` to require complete attribution. By default, reporting an issue leaves the exit status unchanged.
 
 ### 3. Review and optionally apply a patch
 
@@ -212,13 +227,84 @@ The default recorder omits raw SQL, bind values, credentials and returned rows. 
 
 The [source manifest](benchmarks/public/large.json) pins the repositories, subdirectories, GitHub star counts at selection, and Python tree hashes. The [paired scans](docs/benchmarks/large-repos.json) compare the scanner with [6efb1fd](https://github.com/sksarvesh007/segretrace/commit/6efb1fd420b5e615f6440746feb4e430bf7caaf8). Each version ran three cold and repeat pairs per tree on macOS arm64 with CPython 3.14.2. Cold means an empty scanner cache. Timings include reads and hashing, exclude downloads and serialization, and leave OS file caching enabled. The benchmark checks the full inventory hash, including diagnostics. A candidate call in source requires runtime evidence before drawing conclusions about database behavior.
 
+**19 repositories, 20,006 Python files, 21,733 candidate sites, zero parser diagnostics.** Every inventory matched the baseline. Summing the per-tree median times, cold scans took 45.57 s versus 60.25 s previously. Repeat scans within one process took 0.98 s versus 55.78 s, a **56.9×** speedup. The two cohorts ran under different loads. Part of the second cohort overlapped a generated workload. Four cold scans were slower on the first comparison. The separate six-tree rerun in the results includes all four.
+
+| Scanned repository | Stars at selection | Files | Candidate calls | Cold ms | Repeat ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [langgenius/dify](https://github.com/langgenius/dify/tree/5d3ca6fcb799afbe9d9e88156aac4305c518e357/api) | 163,286 | 6,195 | 15,317 | 12,278.09 | 289.12 |
+| [Significant-Gravitas/AutoGPT](https://github.com/Significant-Gravitas/AutoGPT/tree/ddb62b2c8e04db15b8fee74bb5733037f09e35e0/autogpt_platform/backend/backend) | 188,605 | 4,214 | 554 | 9,692.92 | 239.82 |
+| [apache/superset](https://github.com/apache/superset/tree/7f6e845dc561c7b0506058e32831294091d82d0e/superset) | 76,015 | 1,766 | 1,584 | 2,532.13 | 65.44 |
+| [pandas-dev/pandas](https://github.com/pandas-dev/pandas/tree/4fb4d28caf54e4d99fce0e4bcd6a99e57f373fa3/pandas) | 50,820 | 1,449 | 253 | 5,687.72 | 71.29 |
+| [langflow-ai/langflow](https://github.com/langflow-ai/langflow/tree/28adacade959d86f06041b86154a5cdefc86b3f1/src/backend/base/langflow) | 157,373 | 1,152 | 2,020 | 1,964.69 | 55.11 |
+| [yt-dlp/yt-dlp](https://github.com/yt-dlp/yt-dlp/tree/c5fa3f291456b4ee6a4c04f002787515bd657630/yt_dlp) | 216,478 | 1,044 | 23 | 2,269.81 | 56.79 |
+| [django/django](https://github.com/django/django/tree/5.2.12/django) | 90,206 | 883 | 332 | 985.22 | 30.69 |
+| [keras-team/keras](https://github.com/keras-team/keras/tree/7970e62021ff01b9a091f1c9ed0c237b4ca22561/keras/src) | 64,495 | 817 | 7 | 3,608.01 | 41.52 |
+| [scikit-learn/scikit-learn](https://github.com/scikit-learn/scikit-learn/tree/93818a7747ec0c65ffdfa55304f7aed449205c79/sklearn) | 68,579 | 677 | 7 | 2,485.53 | 33.91 |
+| [ansible/ansible](https://github.com/ansible/ansible/tree/8d6e64f2b9fe2c8177b9951dac499df04227ea64/lib/ansible) | 71,814 | 589 | 22 | 1,112.73 | 29.77 |
+| [OpenHands/OpenHands](https://github.com/OpenHands/OpenHands/tree/0.57.0/openhands) | 95,830 | 382 | 20 | 515.92 | 17.99 |
+| [open-webui/open-webui](https://github.com/open-webui/open-webui/tree/v0.9.0/backend/open_webui) | 161,431 | 237 | 1,209 | 665.55 | 9.77 |
+| [scrapy/scrapy](https://github.com/scrapy/scrapy/tree/585bfeca02fe6a089d431439958ff8b7c7ac610c/scrapy) | 65,934 | 209 | 8 | 495.08 | 11.84 |
+| [langchain-ai/langchain](https://github.com/langchain-ai/langchain/tree/849d7189db394b0287395d54f295448929a2f0b3/libs/core/langchain_core) | 150,949 | 188 | 12 | 722.11 | 16.59 |
+| [Comfy-Org/ComfyUI](https://github.com/Comfy-Org/ComfyUI/tree/c4af008f71b4fc03ee2c9c168895dc0816355c55/app) | 151,908 | 56 | 166 | 241.11 | 3.95 |
+| [home-assistant/core](https://github.com/home-assistant/core/tree/608916eb925fa66f30fb3917a28c0b9c66dfc615/homeassistant/components/recorder) | 93,005 | 53 | 197 | 125.85 | 2.19 |
+| [fastapi/fastapi](https://github.com/fastapi/fastapi/tree/0.119.1/fastapi) | 105,531 | 52 | 0 | 75.04 | 2.03 |
+| [pallets/flask](https://github.com/pallets/flask/tree/3.1.2/src/flask) | 73,630 | 24 | 1 | 38.31 | 0.96 |
+| [psf/requests](https://github.com/psf/requests/tree/76dfda3dbbe33933fa68700320ad889a3b97aa6a/src/requests) | 54,878 | 19 | 1 | 77.33 | 1.27 |
+
+Each link points to the tested directory. Home Assistant covers the recorder component, and several other rows cover a package or backend only. The scanner reads Python files in those trees without running the applications. A zero candidate count can mean that the code uses methods outside the scanner's supported set.
+
 Run the static benchmark from this checkout. It downloads archives using curl and reads only regular Python sources. Use Python 3.14 for the newest syntax in Dify and Home Assistant. Python 3.12 reported one syntax diagnostic in each. The optional comparison uses an earlier trusted checkout, and the live star check needs access to GitHub's public API.
 
 ```sh
 baseline=$(mktemp -d)
 git archive 6efb1fd src | tar -x -C "$baseline"
-uv run --python 3.14 --locked python -m benchmarks.public.large --baseline-src "$baseline/src" --refresh-stars
+UV_PROJECT_ENVIRONMENT="$baseline/env" uv run --python 3.14 --locked python -m benchmarks.public.large --baseline-src "$baseline/src" --refresh-stars
 ```
+
+### HTTP and database workloads
+
+The [HTTP results](docs/benchmarks/http-large.json) include two earlier tuning passes and the final comparison below. The final seven workloads on Python 3.12 used four pairs of 750 requests each. In total, 21,000 controls and 21,000 traced requests produced **51,000 matched SQL executions, zero unmatched, zero drops and zero automatic edits** in the traced batches. The benchmark checks response parity and execution context. Reported latencies are medians of per-batch p95s on a local machine. Small differences can be timing noise.
+
+| Workload | SQL per request | Control p95 | Traced p95 | Change |
+| --- | ---: | ---: | ---: | ---: |
+| [FastAPI SQLModel tutorial](https://github.com/fastapi/fastapi/blob/0.119.1/docs_src/sql_databases/tutorial001.py) | 1 | 1.053 ms | 1.112 ms | +5.63% |
+| [Flaskr tutorial](https://github.com/pallets/flask/tree/3.1.2/examples/tutorial) | 1 | 0.377 ms | 0.466 ms | +23.71% |
+| [Django database cache](https://github.com/django/django/blob/5.2.12/django/core/cache/backends/db.py#L55-L82) | 1 | 0.278 ms | 0.352 ms | +26.75% |
+| Open WebUI 0.8.12 | 1 | 0.931 ms | 0.929 ms | −0.24% |
+| Open WebUI 0.9.0 | 1 | 1.020 ms | 1.090 ms | +6.83% |
+| Open WebUI 0.9.0 with ten children | 11 | 4.853 ms | 6.145 ms | +26.61% |
+| Same fixture with local parent lookup change | 1 | 1.292 ms | 1.590 ms | +23.02% |
+
+These are focused SQLite tests of code from four repositories. The FastAPI tutorial uses a temporary engine. Flaskr uses its tutorial routes. A small test view exercises Django's actual database cache. Django ran during other source scans. The WebUI fixture uses the upstream router and model with local dependencies. Only the last row changes its lookup logic. The harness compares JSON with sorted object keys for FastAPI and exact bytes elsewhere.
+
+Run in an isolated test environment with curl, uv and internet access. These workloads execute third-party code.
+
+```sh
+python -m benchmarks.public --pairs 4 --requests 750 fastapi flaskr django-cache webui-before webui-after webui-fanout webui-batched
+```
+
+### PostgreSQL load and offline replay
+
+The [scale report](docs/benchmarks/scale.json) includes every measured batch from the tuning, comparison and sustained runs. Across these versions, 707,200 local PostgreSQL 16 requests returned the expected values. All 353,600 traced calls matched their source with zero drops or connections left checked out. Each request exercised one small parameterized SELECT. The sustained trials used four control and four traced batches of 26,000 requests per concurrency level, a 12-connection pool and 5,200 rotating synthetic IDs.
+
+| Concurrent tasks | Control p95 | Traced p95 | P95 change | Traced pool wait p95 | Traced requests/s |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 64 | 40.3 ms | 46.9 ms | +16.38% | 42.8 ms | 3,508 |
+| 5,200 | 4,681.1 ms | 5,267.3 ms | +12.52% | 5,263.1 ms | 3,024 |
+
+Both sustained runs exceeded the 10% tracing overhead target. At 5,200 tasks most latency came from waiting for a connection. In shorter 5,200-request trials, p95 overhead varied substantially and reached 51.98% at 64 tasks. A passing integrity check means the observed calls and results were accounted for. These measurements do not establish production capacity for a company of a particular size.
+
+The generated corpus checked 100,000 source cases, including 33,464 eligible conversions, and one million synthetic trace events. A separate on-disk audit read one million synthetic executions in **5.98 s** across four files, with 103.4 MiB peak process memory. It flagged exactly 800,000 reads in requests above the threshold. Each shard contained 50,000 scopes with up to 1,000 interleaved. Neither synthetic test executes database queries.
+
+```sh
+python -m benchmarks.load --requests 26000 --users 5200 --repeats 4 --concurrency 64
+python -m benchmarks.load --requests 26000 --users 5200 --repeats 4 --concurrency 5200
+python -m benchmarks.corpus --sources 100000 --events 1000000 --workers 4
+python -m benchmarks.replay
+python -m pytest -q tests/unit/test_benchmark_evidence.py
+```
+
+The last command checks the published results offline. It compares the saved source hashes with the manifest and checks inventory consistency, recomputes summary metrics and checks the recorded HTTP and PostgreSQL outcomes.
 
 ### Earlier measurements
 

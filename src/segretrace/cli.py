@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from . import Connection, Plan, apply, audit, capture, connect, plan, read_shards, scan
+from .analysis.audit import AUDIT_SIGNALS
 from .connectors.providers import PROVIDERS
 from .tracing.storage import exclusive
 
@@ -153,6 +154,13 @@ def main(argv=None):
     review.add_argument(
         "--max-groups", type=int, default=50_000, help="Maximum tracked scope/site groups"
     )
+    review.add_argument(
+        "--fail-on",
+        choices=AUDIT_SIGNALS,
+        action="append",
+        default=[],
+        help="Exit 1 when this signal is present. Repeat to select multiple signals.",
+    )
     review.add_argument("--json", action="store_true")
     preview = subs.add_parser("plan", help="classify evidence and preview changes")
     preview.add_argument("trace", type=Path, nargs="+")
@@ -197,6 +205,10 @@ def main(argv=None):
                     f"{report.executions} executions, {report.unmatched} unmatched, "
                     f"{report.dropped} dropped"
                 )
+            failed = report.signals.intersection(args.fail_on)
+            if failed:
+                print("Audit failed on " + ", ".join(sorted(failed)), file=sys.stderr)
+                return 1
         elif args.action == "apply":
             proposal = Plan.model_validate_json(args.plan.read_bytes())
             changed = apply(args.root, proposal)

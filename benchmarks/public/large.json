@@ -54,5 +54,101 @@
     "revision": "608916eb925fa66f30fb3917a28c0b9c66dfc615",
     "folder": "homeassistant/components/recorder",
     "tree_sha256": "6fad861f6a00fda693ffb8646e893a5fa2c1bb797fda3528f6406ece14531307"
+  },
+  "ansible": {
+    "repo": "ansible/ansible",
+    "stars": 71814,
+    "checked_at": "2026-12-18T17:01:31+00:00",
+    "revision": "8d6e64f2b9fe2c8177b9951dac499df04227ea64",
+    "folder": "lib/ansible",
+    "tree_sha256": "47ac95b067689e12653be7b98721c614bf1c8253b75b4cc6597c5ec35fbbb378"
+  },
+  "autogpt": {
+    "repo": "Significant-Gravitas/AutoGPT",
+    "stars": 188605,
+    "checked_at": "2026-12-18T17:01:32+00:00",
+    "revision": "ddb62b2c8e04db15b8fee74bb5733037f09e35e0",
+    "folder": "autogpt_platform/backend/backend",
+    "tree_sha256": "a780293d42df0c683eaad915d63bea7413ba4ec28ad596fe4c99fbe1c2e7cf28"
+  },
+  "comfyui": {
+    "repo": "Comfy-Org/ComfyUI",
+    "stars": 151908,
+    "checked_at": "2026-12-18T17:01:34+00:00",
+    "revision": "c4af008f71b4fc03ee2c9c168895dc0816355c55",
+    "folder": "app",
+    "tree_sha256": "145ec6eb647d119e28bcedf5015354389ef58d28bbca2a6846dc82e519939d98"
+  },
+  "keras": {
+    "repo": "keras-team/keras",
+    "stars": 64495,
+    "checked_at": "2026-12-18T17:01:34+00:00",
+    "revision": "7970e62021ff01b9a091f1c9ed0c237b4ca22561",
+    "folder": "keras/src",
+    "tree_sha256": "a575bc47aef221651b1602ef0c304e6fc6b1a39a3acac9907c7c07050981fc63"
+  },
+  "langchain": {
+    "repo": "langchain-ai/langchain",
+    "stars": 150949,
+    "checked_at": "2026-12-18T17:01:32+00:00",
+    "revision": "849d7189db394b0287395d54f295448929a2f0b3",
+    "folder": "libs/core/langchain_core",
+    "tree_sha256": "0ad378e27f34db14d1a82060b3335b3688172351526ade9ae6d53ec6291dff54"
+  },
+  "langflow": {
+    "repo": "langflow-ai/langflow",
+    "stars": 157373,
+    "checked_at": "2026-12-18T17:01:32+00:00",
+    "revision": "28adacade959d86f06041b86154a5cdefc86b3f1",
+    "folder": "src/backend/base/langflow",
+    "tree_sha256": "77f783bef63219bca0323ca88e38d0e95d3ffd7901e4eaf0a062378acbe86550"
+  },
+  "pandas": {
+    "repo": "pandas-dev/pandas",
+    "stars": 50820,
+    "checked_at": "2026-12-18T17:01:35+00:00",
+    "revision": "4fb4d28caf54e4d99fce0e4bcd6a99e57f373fa3",
+    "folder": "pandas",
+    "tree_sha256": "99494e22c0882e644b79bcf5f4e3d2a7a881bd5b35020969f15977a900986b8c"
+  },
+  "requests": {
+    "repo": "psf/requests",
+    "stars": 54878,
+    "checked_at": "2026-12-18T17:01:31+00:00",
+    "revision": "76dfda3dbbe33933fa68700320ad889a3b97aa6a",
+    "folder": "src/requests",
+    "tree_sha256": "4495286700c836f9fbfb5aaba0481ccaa7bebe3db83e5f7bb52f721cdca71c85"
+  },
+  "scikit": {
+    "repo": "scikit-learn/scikit-learn",
+    "stars": 68579,
+    "checked_at": "2026-12-18T17:01:35+00:00",
+    "revision": "93818a7747ec0c65ffdfa55304f7aed449205c79",
+    "folder": "sklearn",
+    "tree_sha256": "5d45daf15d99fdcd900db6a7d82b6054f3cd62a208459cb4a97d62a0d41310c6"
+  },
+  "scrapy": {
+    "repo": "scrapy/scrapy",
+    "stars": 65934,
+    "checked_at": "2026-12-18T17:01:31+00:00",
+    "revision": "585bfeca02fe6a089d431439958ff8b7c7ac610c",
+    "folder": "scrapy",
+    "tree_sha256": "b30972d00babc4eef37fb057a2dccf37d3c36834a3c7ef07f0ef7a2d8e743a17"
+  },
+  "ytdlp": {
+    "repo": "yt-dlp/yt-dlp",
+    "stars": 216478,
+    "checked_at": "2026-12-18T17:01:35+00:00",
+    "revision": "c5fa3f291456b4ee6a4c04f002787515bd657630",
+    "folder": "yt_dlp",
+    "tree_sha256": "b80db6937399dd1bb4e553f7fedba2934cc72988e0ef7b2def5d98e698910493"
+  },
+  "openhands": {
+    "repo": "OpenHands/OpenHands",
+    "stars": 95830,
+    "checked_at": "2026-12-18T17:01:33+00:00",
+    "revision": "0.57.0",
+    "folder": "openhands",
+    "tree_sha256": "d2142b2e93217bebde6f39f513c0d7a24b1fb6dc2096c1aa4f620cf10d0b012f"
   }
 }

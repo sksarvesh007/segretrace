@@ -16,6 +16,7 @@ from segretrace.analysis.scan import scan_source
 from tests.integration.upstream import REVISION
 
 TARGETS = {
+    "django": ("django/django", "5.2.12", "django"),
     "fastapi": ("fastapi/fastapi", "0.119.1", "fastapi"),
     "template": ("fastapi/full-stack-fastapi-template", REVISION, "backend/app"),
     "flask": ("pallets/flask", "3.1.2", "src/flask"),

@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import platform
 import statistics
 import subprocess
@@ -16,6 +17,10 @@ LANES = {
     "flaskr": "sync/sync",
     "webui-before": "sync/loop",
     "webui-after": "async/loop",
+    "webui-fanout": "async/loop",
+    "webui-batched": "async/loop",
+    "fastapi": "sync/worker",
+    "django-cache": "sync/sync",
 }
 
 
@@ -33,9 +38,16 @@ def summarize(name, runs):
         for label, flag in (("baseline", False), ("traced", True))
     }
     overhead = medians["traced"]["p95_ms"] / medians["baseline"]["p95_ms"] - 1
+    target = {
+        "django-cache": "django",
+        "flaskr": "flask",
+        "webui-fanout": "webui-after",
+        "webui-batched": "webui-after",
+    }
     return {
         "name": name,
-        "revision": TARGETS["flask" if name == "flaskr" else name][1],
+        "revision": TARGETS[target.get(name, name)][1],
+        "local_modification": "reuse_parent_ids" if name == "webui-batched" else None,
         "system": f"{platform.system()} {platform.machine()} Python {platform.python_version()}",
         "medians": medians,
         "p95_change_pct": round(overhead * 100, 2),
@@ -47,9 +59,13 @@ def summarize(name, runs):
     }
 
 
-def benchmark(name, pairs, requests, concurrency):
+def benchmark(name, pairs, requests, concurrency, source=None):
     runs = []
     with prepare(name) as (cwd, python, env):
+        if source is not None:
+            if not (source / "segretrace" / "__init__.py").is_file():
+                raise ValueError("Expected the source directory containing segretrace")
+            env["PYTHONPATH"] = str(source.resolve()) + os.pathsep + env["PYTHONPATH"]
         for index in range(pairs):
             for mode in ("control", "traced") if index % 2 == 0 else ("traced", "control"):
                 print(f"{name} pair {index + 1}/{pairs}, {mode}", file=sys.stderr)
@@ -73,6 +89,7 @@ def benchmark(name, pairs, requests, concurrency):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("targets", nargs="*", help=", ".join(LANES))
+    parser.add_argument("--source", type=Path, help="Test an alternate Segretrace src directory")
     parser.add_argument("--pairs", type=int, default=4)
     parser.add_argument("--requests", type=int, default=1300, help="Per batch")
     parser.add_argument("--concurrency", type=int, default=1, help="Client threads for template")
@@ -83,8 +100,15 @@ def main():
         parser.error("Concurrency must be between 1 and requests")
     if args.concurrency > 1 and args.targets != ["template"]:
         parser.error("Select template alone for concurrent requests")
+    folder_digest = None
     for name in args.targets or LANES:
-        print(json.dumps(benchmark(name, args.pairs, args.requests, args.concurrency)), flush=True)
+        result = benchmark(name, args.pairs, args.requests, args.concurrency, args.source)
+        if name in ("webui-fanout", "webui-batched"):
+            digest = result["runs"][0]["response_sha256"]
+            if folder_digest is not None and digest != folder_digest:
+                raise ValueError("Parent lookup comparison changed the response")
+            folder_digest = digest
+        print(json.dumps(result), flush=True)
 
 
 if __name__ == "__main__":
