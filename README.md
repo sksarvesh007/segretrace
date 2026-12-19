@@ -4,7 +4,7 @@ Segretrace is a self-hosted Python library and CLI for finding database calls th
 
 The analyzer runs locally using Python syntax, runtime observations and deterministic rules. It makes **no LLM calls**. A small subset of SQLAlchemy Core reads can be converted to async after reviewing a proposed diff.
 
-[Setup](#setup) · [Findings](#verified-findings) · [Analyze an application](#analyze-an-application) · [Tracing services](#connect-a-tracing-service) · [Benchmarks](#benchmarks)
+[Setup](#setup) · [Findings](#verified-findings) · [Analyze an application](#analyze-an-application) · [Stress tests](#stress-test-local-paths) · [Tracing services](#connect-a-tracing-service) · [Benchmarks](#benchmarks)
 
 ## Setup
 
@@ -94,6 +94,21 @@ A controlled local change reused the loaded folder IDs. SQL fell from **11 reads
 
 [PR #965](https://github.com/litestar-org/advanced-alchemy/pull/965) clears pagination and ordering on the count while retaining them on the data page. It covers sync and async `count()` and the two-query path of `get_many_and_count()`. Six regression cases failed on the original revision. The patched [repository tests](docs/benchmarks/patches/advanced-alchemy.patch) passed all 386 cases locally. The [PostgreSQL reproduction](docs/benchmarks/reproduce_advanced_alchemy.py) also passed all six cases at [the PR revision](https://github.com/litestar-org/advanced-alchemy/commit/ad1631c51137fdb562ff02697f033722800a85f2) on PostgreSQL 16 with Psycopg 3. To repeat it, make that checkout available on `PYTHONPATH` in the development environment and run `python -m docs.benchmarks.reproduce_advanced_alchemy` from Segretrace.
 
+### Four ORM optimizations
+
+Segretrace counted SQL statements and objects loaded into SQLAlchemy sessions. The [local fixtures](benchmarks/public/paths.py) check the expected results on both source revisions. Each change has an upstream pull request and a regression test. The counts below come from the larger [before and after runs](docs/benchmarks/orm-paths.json).
+
+| Upstream patch | Local workload | Work per call before → after |
+| --- | --- | --- |
+| [Langflow #17195](https://github.com/langflow-ai/langflow/pull/17195) | Latest job for each of two assets with 100 jobs apiece | 200 → 2 Job objects, one SELECT throughout |
+| [FastCRUD #347](https://github.com/benavlabs/fastcrud/pull/347) | Existence check on a parent with 100 select-in children | 2 → 1 SELECT, 101 → 0 ORM objects |
+| [Optuna #7040](https://github.com/optuna/optuna/pull/7040) | List studies in empty relational storage | 4 → 1 SELECT |
+| [Starlette Admin #978](https://github.com/jowilf/starlette-admin/pull/978) | Empty primary key selection | 1 → 0 SELECTs, single-key control unchanged at 1 |
+
+Langflow ranks job IDs per asset before loading full rows. Its proposed tie-break selects the higher ID at equal timestamps. FastCRUD projects a constant while retaining the read filters. Optuna skips the three metadata queries when there are no studies. Starlette Admin returns before accessing a session for empty input.
+
+The Langflow, FastCRUD and Starlette Admin queries were already async. Optuna ran in a worker. The improvements come from doing less database and ORM work. The [reproduction](#reproduce-the-orm-comparisons) uses synthetic data and individual application functions.
+
 ### Segretrace — source attribution and performance limits
 
 The original scanner indexed `db.query(...)` while the SQL executed at the outer `.all()`. It recorded all 5,200 older Open WebUI reads but linked none of them to a line. After indexing supported terminal calls on recognizable query chains, a [fresh retest](docs/benchmarks/webui-retest.json) linked **5,200 of 5,200** reads to `FolderTable.get_folders_by_user_id`. Old unmatched traces require fresh capture.
@@ -121,12 +136,15 @@ The application environment needs its own test dependencies and database driver.
 ```sh
 run_dir=$(mktemp -d)
 segretrace scan --root .
+segretrace review-awaits --root .
 segretrace trace --root . -o "$run_dir/before.trace.jsonl" -- -m pytest -q
 segretrace audit --root . --slow-ms 50 "$run_dir/before.trace.jsonl"
 segretrace plan --root . "$run_dir/before.trace.jsonl" -o "$run_dir/review.plan.json"
 ```
 
 `scan` reads source without importing the app. Replace `-m pytest -q` with the module or script that exercises your workload. Add `--json` to `scan`, `audit` or `plan` for machine-readable output. Use a fresh output path each time.
+
+`review-awaits` looks for discarded calls such as a bare `session.execute(...)` on a recognized async database receiver inside an async function. These calls can leave no trace. The check covers selected SQLAlchemy, SQLModel, Psycopg and aiosqlite methods. It skips assignments, returns, arguments to other calls and unknown receivers. Check the inferred binding before adding an await. Dynamic aliases and wrappers can escape detection. Exit 1 indicates findings or scan diagnostics. Use `--json` to distinguish them.
 
 | Audit signal | What to check |
 | --- | --- |
@@ -168,6 +186,43 @@ segretrace plan --root . "$run_dir/after.trace.jsonl"
 ```
 
 Compare results and errors, then check that the intended edit no longer appears. The public application benchmarks produced no automatic rewrites. The controlled PostgreSQL lab exercises the supported conversion.
+
+## Stress test local paths
+
+Use a disposable app and test database. The suite executes trusted Python code and repeats each operation. Avoid side effects and await all work before returning. The [FastAPI demo](examples/stress_demo.py) uses in-process HTTP requests and SQLite. Run from the Segretrace checkout after setup.
+
+```sh
+run_dir=$(mktemp -d)
+segretrace stress --root examples --suite examples/stress_demo.py \
+  --requests 60 --concurrency 4 -o "$run_dir/paths.trace.jsonl"
+segretrace plan --root examples "$run_dir/paths.trace.jsonl"
+```
+
+The demo deliberately exits **1**. Each endpoint returns 42. Of 60 traced calls, 20 invoke synchronous SQL on the loop, 20 use a worker and 20 await the async driver. The inline and worker routes share a function, so the planner reports `mixed_execution_contexts` and skips it.
+
+For your app, supply an async context manager named `suite` that yields a mapping of static route labels to `Scenario` objects. The CLI adds the suite directory to the import path. The equivalent Python call inside your test harness is
+
+```python
+from segretrace import Scenario, stress
+
+
+async def compare(fetch_items, empty_selection):
+    return await stress(
+        "src",
+        {
+            "GET /items": Scenario(fetch_items, max_sql=1, max_orm_loads=25),
+            "empty selection": Scenario(empty_selection, max_sql=0, max_orm_loads=0),
+        },
+        requests=1000,
+        concurrency=8,
+    )
+```
+
+- Each function takes no arguments and returns a stable JSON-compatible result. Assert the expected result in the function. Segretrace compares each response to a serial reference for that path. A consistently wrong response can pass this comparison.
+- One reference call per path precedes two round-robin batches, first untraced and then traced. `--requests` is the total per batch. Choose at least one call per path, up to 100,000 per batch and at most 512 concurrent tasks. Concurrency counts scheduled tasks within one process.
+- SQLAlchemy instrumentation is automatic. Use fresh sessions to measure object loads. The ORM counter measures objects becoming persistent from a load, which can be fewer than the database rows read. Separate per-request limits apply to SQL executions and ORM loads. The tool assigns a request scope automatically. Avoid nesting another `origin` in the operation.
+- Use `--json` for the report. It includes both p95s, source locations, execution contexts, planner decisions and suggestions. It omits response values. Keep labels free of sensitive data. The optional `-o` path saves a new trace for `audit` or `plan`.
+- Exit **0** means all checks passed. Exit **1** flags blocking SQL, repeated reads, exceeded limits, missing evidence, recording problems or execution failures. Explicitly set `max_sql=0` for paths expected to make no queries. Slow calls are reported separately. Exit **2** indicates an invalid or aborted comparison, including response drift. Stress testing leaves the application source unchanged.
 
 ## Connect a tracing service
 
@@ -261,7 +316,36 @@ git archive 6efb1fd src | tar -x -C "$baseline"
 UV_PROJECT_ENVIRONMENT="$baseline/env" uv run --python 3.14 --locked python -m benchmarks.public.large --baseline-src "$baseline/src" --refresh-stars
 ```
 
+### Reproduce the ORM comparisons
+
+The [report](docs/benchmarks/orm-paths.json) pins each base and patch commit, package versions and per-path counts. Each revision ran 80 calls per batch with four workers and a separate 5,200-call batch with eight workers, each with an equally sized control. In the larger traced batches, the four projects combined went from **41,600 to 18,200 SQL executions** and **1,567,800 to 13,000 ORM loads**. All 59,800 statements matched source, with no dropped or unattributed events. Each side had 20,800 traced calls. Starlette Admin splits its batch evenly between empty and single-key requests.
+
+The measurements cover focused functions on temporary SQLite databases. Langflow's fixture imports the jobs package without starting the platform. Other machine activity and host pauses affected timing. Compare statement and object counts here. These runs establish neither production latency nor capacity for 5,200 concurrent users. Langflow is the only repository in this four-patch set above 50,000 stars at selection.
+
+To reproduce Langflow from this checkout, use an isolated environment and inspect the fetched code before executing it. Check the two hashes printed below against the report if the PR changes.
+
+```sh
+lab=$(mktemp -d)
+uv venv --python 3.12 "$lab/env"
+uv pip install --python "$lab/env/bin/python" '.[sqlite]' 'sqlmodel==0.0.51' 'sqlalchemy==2.0.45'
+git init -q "$lab/source"
+git -C "$lab/source" remote add origin https://github.com/langflow-ai/langflow.git
+git -C "$lab/source" sparse-checkout set src/backend/base/langflow/services/database/models/jobs
+git -C "$lab/source" fetch --filter=blob:none --depth=2 origin refs/pull/17195/head
+git -C "$lab/source" checkout --detach FETCH_HEAD
+git -C "$lab/source" rev-parse HEAD HEAD^
+git -C "$lab/source" worktree add --detach "$lab/before" HEAD^
+for version in before source; do
+  "$lab/env/bin/python" -m benchmarks.public.paths langflow "$lab/$version" \
+    --requests 80 --concurrency 4 > "$lab/$version.json"
+done
+```
+
+Compare `paths[0].peak_orm_loads` in the two JSON files. Expect 200 on the base and 2 on the patch. Replace the last two arguments with `--requests 5200 --concurrency 8` for the larger run. The benchmark module emits JSON even when the original revision exceeds a budget. Check its `passed` field. To exercise `fastcrud`, `optuna` or `starletteadmin`, run the same module with that name and its checkout in an environment containing the corresponding project's dependencies and Segretrace.
+
 ### HTTP and database workloads
+
+A [repeat on December 19](docs/benchmarks/http-retest.json) ran two pairs of 500 requests per workload on the updated tracer. All 17,000 SQL executions from 7,000 traced requests matched source. Response checks passed with zero dropped events and zero proposed edits.
 
 The [HTTP results](docs/benchmarks/http-large.json) include two earlier tuning passes and the final comparison below. The final seven workloads on Python 3.12 used four pairs of 750 requests each. In total, 21,000 controls and 21,000 traced requests produced **51,000 matched SQL executions, zero unmatched, zero drops and zero automatic edits** in the traced batches. The benchmark checks response parity and execution context. Reported latencies are medians of per-batch p95s on a local machine. Small differences can be timing noise.
 

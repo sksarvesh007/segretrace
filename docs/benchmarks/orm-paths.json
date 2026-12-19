@@ -1,0 +1,1418 @@
+{
+  "date": "2026-12-19",
+  "system": "macOS arm64, CPython 3.12.0, SQLite 3.42.0",
+  "method": "Local function calls on temporary databases. Each batch follows one serial reference per path. Each revision has equal control and traced request counts. Calls assert expected fixture results. Other workloads overlapped and the host paused during testing. Use SQL and ORM counts for comparisons, not timing.",
+  "targets": {
+    "langflow": {
+      "repo": "langflow-ai/langflow",
+      "pr": 17195,
+      "base": "b63404fcfa599e2645b8efad47319792696d6b07",
+      "patch": "93c23b45a3fbc8446eb223a1a09526583798725d",
+      "packages": {
+        "sqlalchemy": "2.0.45",
+        "aiosqlite": "0.22.1",
+        "pydantic": "2.14.4",
+        "libcst": "1.9.0",
+        "httpx": "0.29.0",
+        "sqlmodel": "0.0.51"
+      },
+      "smoke": {
+        "before": {
+          "version": 1,
+          "requests_per_batch": 80,
+          "concurrency": 4,
+          "paths": [
+            {
+              "version": 1,
+              "label": "latest jobs",
+              "requests": 80,
+              "control_p95_ms": 39.352416,
+              "traced_p95_ms": 35.038042,
+              "sql": 80,
+              "peak_sql": 1,
+              "sql_limit": 1,
+              "orm_loads": 16000,
+              "peak_orm_loads": 200,
+              "orm_limit": 2,
+              "sync_on_loop": 0,
+              "observations": [
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "e25f4954198012f41107a6e6a10fca35ef96c369845a1ffcb4fc3f1dfc792b1f",
+                    "path": "crud.py",
+                    "source_hash": "bffacf437a0b6d71e80e1dfc161db696b8aa47e29a5aae98d3bcad78ef45ef01",
+                    "span": [
+                      112,
+                      19,
+                      112,
+                      37
+                    ],
+                    "await_span": [
+                      112,
+                      13,
+                      112,
+                      37
+                    ],
+                    "function": "get_latest_jobs_by_asset_ids",
+                    "coroutine": true,
+                    "method": "exec",
+                    "binding": "unknown",
+                    "mode": "unknown"
+                  },
+                  "mode": "async",
+                  "lane": "loop",
+                  "operation": "SELECT",
+                  "calls": 80,
+                  "total_ns": 1425691752,
+                  "max_ns": 34839375,
+                  "migration": "already_async"
+                }
+              ],
+              "suggestions": [
+                "Project only the required columns or filter and rank rows in SQL before loading ORM instances."
+              ]
+            }
+          ],
+          "recorded": 80,
+          "unmatched": 0,
+          "dropped": 0,
+          "unattributed": 0,
+          "signals": {},
+          "diagnostics": [],
+          "eligible_edits": 0,
+          "passed": false
+        },
+        "after": {
+          "version": 1,
+          "requests_per_batch": 80,
+          "concurrency": 4,
+          "paths": [
+            {
+              "version": 1,
+              "label": "latest jobs",
+              "requests": 80,
+              "control_p95_ms": 4.294208,
+              "traced_p95_ms": 3.958,
+              "sql": 80,
+              "peak_sql": 1,
+              "sql_limit": 1,
+              "orm_loads": 160,
+              "peak_orm_loads": 2,
+              "orm_limit": 2,
+              "sync_on_loop": 0,
+              "observations": [
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "865190a3a77f540478c10d36581bff9662ba4102d05d86261936d0b60447ac01",
+                    "path": "crud.py",
+                    "source_hash": "4b5eb30c465064cf8af762426b91ee491e94e08ec20bfb4fd42a032d32da5fb2",
+                    "span": [
+                      121,
+                      19,
+                      121,
+                      37
+                    ],
+                    "await_span": [
+                      121,
+                      13,
+                      121,
+                      37
+                    ],
+                    "function": "get_latest_jobs_by_asset_ids",
+                    "coroutine": true,
+                    "method": "exec",
+                    "binding": "unknown",
+                    "mode": "unknown"
+                  },
+                  "mode": "async",
+                  "lane": "loop",
+                  "operation": "SELECT",
+                  "calls": 80,
+                  "total_ns": 136132375,
+                  "max_ns": 2735292,
+                  "migration": "already_async"
+                }
+              ],
+              "suggestions": []
+            }
+          ],
+          "recorded": 80,
+          "unmatched": 0,
+          "dropped": 0,
+          "unattributed": 0,
+          "signals": {},
+          "diagnostics": [],
+          "eligible_edits": 0,
+          "passed": true
+        }
+      },
+      "load": {
+        "before": {
+          "version": 1,
+          "requests_per_batch": 5200,
+          "concurrency": 8,
+          "paths": [
+            {
+              "version": 1,
+              "label": "latest jobs",
+              "requests": 5200,
+              "control_p95_ms": 180.379166,
+              "traced_p95_ms": 156.580333,
+              "sql": 5200,
+              "peak_sql": 1,
+              "sql_limit": 1,
+              "orm_loads": 1040000,
+              "peak_orm_loads": 200,
+              "orm_limit": 2,
+              "sync_on_loop": 0,
+              "observations": [
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "e25f4954198012f41107a6e6a10fca35ef96c369845a1ffcb4fc3f1dfc792b1f",
+                    "path": "crud.py",
+                    "source_hash": "bffacf437a0b6d71e80e1dfc161db696b8aa47e29a5aae98d3bcad78ef45ef01",
+                    "span": [
+                      112,
+                      19,
+                      112,
+                      37
+                    ],
+                    "await_span": [
+                      112,
+                      13,
+                      112,
+                      37
+                    ],
+                    "function": "get_latest_jobs_by_asset_ids",
+                    "coroutine": true,
+                    "method": "exec",
+                    "binding": "unknown",
+                    "mode": "unknown"
+                  },
+                  "mode": "async",
+                  "lane": "loop",
+                  "operation": "SELECT",
+                  "calls": 5200,
+                  "total_ns": 560337501127,
+                  "max_ns": 248728542,
+                  "migration": "already_async"
+                }
+              ],
+              "suggestions": [
+                "Project only the required columns or filter and rank rows in SQL before loading ORM instances."
+              ]
+            }
+          ],
+          "recorded": 5200,
+          "unmatched": 0,
+          "dropped": 0,
+          "unattributed": 0,
+          "signals": {
+            "slow_execution": 3507
+          },
+          "diagnostics": [],
+          "eligible_edits": 0,
+          "passed": false
+        },
+        "after": {
+          "version": 1,
+          "requests_per_batch": 5200,
+          "concurrency": 8,
+          "paths": [
+            {
+              "version": 1,
+              "label": "latest jobs",
+              "requests": 5200,
+              "control_p95_ms": 13.305917,
+              "traced_p95_ms": 12.501625,
+              "sql": 5200,
+              "peak_sql": 1,
+              "sql_limit": 1,
+              "orm_loads": 10400,
+              "peak_orm_loads": 2,
+              "orm_limit": 2,
+              "sync_on_loop": 0,
+              "observations": [
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "865190a3a77f540478c10d36581bff9662ba4102d05d86261936d0b60447ac01",
+                    "path": "crud.py",
+                    "source_hash": "4b5eb30c465064cf8af762426b91ee491e94e08ec20bfb4fd42a032d32da5fb2",
+                    "span": [
+                      121,
+                      19,
+                      121,
+                      37
+                    ],
+                    "await_span": [
+                      121,
+                      13,
+                      121,
+                      37
+                    ],
+                    "function": "get_latest_jobs_by_asset_ids",
+                    "coroutine": true,
+                    "method": "exec",
+                    "binding": "unknown",
+                    "mode": "unknown"
+                  },
+                  "mode": "async",
+                  "lane": "loop",
+                  "operation": "SELECT",
+                  "calls": 5200,
+                  "total_ns": 26731315436,
+                  "max_ns": 29180250,
+                  "migration": "already_async"
+                }
+              ],
+              "suggestions": []
+            }
+          ],
+          "recorded": 5200,
+          "unmatched": 0,
+          "dropped": 0,
+          "unattributed": 0,
+          "signals": {},
+          "diagnostics": [],
+          "eligible_edits": 0,
+          "passed": true
+        }
+      }
+    },
+    "fastcrud": {
+      "repo": "benavlabs/fastcrud",
+      "pr": 347,
+      "base": "27f2cbae1edef364053225256b7aeab933e95df0",
+      "patch": "52c0bc8ea2caf93ede2d33eed28ead0d7e888144",
+      "packages": {
+        "sqlalchemy": "2.0.50",
+        "aiosqlite": "0.19.0",
+        "pydantic": "2.13.4",
+        "libcst": "1.9.0",
+        "httpx": "0.26.0"
+      },
+      "smoke": {
+        "before": {
+          "version": 1,
+          "requests_per_batch": 80,
+          "concurrency": 4,
+          "paths": [
+            {
+              "version": 1,
+              "label": "existing parent",
+              "requests": 80,
+              "control_p95_ms": 10.962584,
+              "traced_p95_ms": 9.502708,
+              "sql": 160,
+              "peak_sql": 2,
+              "sql_limit": 1,
+              "orm_loads": 8080,
+              "peak_orm_loads": 101,
+              "orm_limit": 0,
+              "sync_on_loop": 0,
+              "observations": [
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "ec7eca1dee947677ec1f16581a3b5c45b9f1c2bac4da19adca9d1e72f7f3dbd4",
+                    "path": "crud/fast_crud.py",
+                    "source_hash": "18b8f7ec277663eb35e6dc7ee71ffe6eb4e66fecd960c353bde83427de23133f",
+                    "span": [
+                      1535,
+                      23,
+                      1535,
+                      39
+                    ],
+                    "await_span": [
+                      1535,
+                      17,
+                      1535,
+                      39
+                    ],
+                    "function": "FastCRUD.exists",
+                    "coroutine": true,
+                    "method": "execute",
+                    "binding": "sqlalchemy.ext.asyncio.AsyncSession",
+                    "mode": "async"
+                  },
+                  "mode": "async",
+                  "lane": "loop",
+                  "operation": "SELECT",
+                  "calls": 160,
+                  "total_ns": 409493413,
+                  "max_ns": 5405625,
+                  "migration": "already_async"
+                }
+              ],
+              "suggestions": [
+                "Check for redundant reads, empty inputs and opportunities to batch lookups.",
+                "Project only the required columns or filter and rank rows in SQL before loading ORM instances."
+              ]
+            }
+          ],
+          "recorded": 160,
+          "unmatched": 0,
+          "dropped": 0,
+          "unattributed": 0,
+          "signals": {},
+          "diagnostics": [],
+          "eligible_edits": 0,
+          "passed": false
+        },
+        "after": {
+          "version": 1,
+          "requests_per_batch": 80,
+          "concurrency": 4,
+          "paths": [
+            {
+              "version": 1,
+              "label": "existing parent",
+              "requests": 80,
+              "control_p95_ms": 5.2145,
+              "traced_p95_ms": 16.853709,
+              "sql": 80,
+              "peak_sql": 1,
+              "sql_limit": 1,
+              "orm_loads": 0,
+              "peak_orm_loads": 0,
+              "orm_limit": 0,
+              "sync_on_loop": 0,
+              "observations": [
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "74fefc4e65aedd01ab7878c872858deeb18341d619fa17aa71f1710ba0d4db73",
+                    "path": "crud/fast_crud.py",
+                    "source_hash": "f66b09a28b220546006b9647c091067d0913824cb9e3011d057dc95a4b5acf0a",
+                    "span": [
+                      1540,
+                      23,
+                      1540,
+                      39
+                    ],
+                    "await_span": [
+                      1540,
+                      17,
+                      1540,
+                      39
+                    ],
+                    "function": "FastCRUD.exists",
+                    "coroutine": true,
+                    "method": "execute",
+                    "binding": "sqlalchemy.ext.asyncio.AsyncSession",
+                    "mode": "async"
+                  },
+                  "mode": "async",
+                  "lane": "loop",
+                  "operation": "SELECT",
+                  "calls": 80,
+                  "total_ns": 176729168,
+                  "max_ns": 31332292,
+                  "migration": "already_async"
+                }
+              ],
+              "suggestions": []
+            }
+          ],
+          "recorded": 80,
+          "unmatched": 0,
+          "dropped": 0,
+          "unattributed": 0,
+          "signals": {},
+          "diagnostics": [],
+          "eligible_edits": 0,
+          "passed": true
+        }
+      },
+      "load": {
+        "before": {
+          "version": 1,
+          "requests_per_batch": 5200,
+          "concurrency": 8,
+          "paths": [
+            {
+              "version": 1,
+              "label": "existing parent",
+              "requests": 5200,
+              "control_p95_ms": 49.08225,
+              "traced_p95_ms": 45.55375,
+              "sql": 10400,
+              "peak_sql": 2,
+              "sql_limit": 1,
+              "orm_loads": 525200,
+              "peak_orm_loads": 101,
+              "orm_limit": 0,
+              "sync_on_loop": 0,
+              "observations": [
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "ec7eca1dee947677ec1f16581a3b5c45b9f1c2bac4da19adca9d1e72f7f3dbd4",
+                    "path": "crud/fast_crud.py",
+                    "source_hash": "18b8f7ec277663eb35e6dc7ee71ffe6eb4e66fecd960c353bde83427de23133f",
+                    "span": [
+                      1535,
+                      23,
+                      1535,
+                      39
+                    ],
+                    "await_span": [
+                      1535,
+                      17,
+                      1535,
+                      39
+                    ],
+                    "function": "FastCRUD.exists",
+                    "coroutine": true,
+                    "method": "execute",
+                    "binding": "sqlalchemy.ext.asyncio.AsyncSession",
+                    "mode": "async"
+                  },
+                  "mode": "async",
+                  "lane": "loop",
+                  "operation": "SELECT",
+                  "calls": 10400,
+                  "total_ns": 114840861657,
+                  "max_ns": 70061333,
+                  "migration": "already_async"
+                }
+              ],
+              "suggestions": [
+                "Check for redundant reads, empty inputs and opportunities to batch lookups.",
+                "Project only the required columns or filter and rank rows in SQL before loading ORM instances."
+              ]
+            }
+          ],
+          "recorded": 10400,
+          "unmatched": 0,
+          "dropped": 0,
+          "unattributed": 0,
+          "signals": {},
+          "diagnostics": [],
+          "eligible_edits": 0,
+          "passed": false
+        },
+        "after": {
+          "version": 1,
+          "requests_per_batch": 5200,
+          "concurrency": 8,
+          "paths": [
+            {
+              "version": 1,
+              "label": "existing parent",
+              "requests": 5200,
+              "control_p95_ms": 6.336709,
+              "traced_p95_ms": 9.029459,
+              "sql": 5200,
+              "peak_sql": 1,
+              "sql_limit": 1,
+              "orm_loads": 0,
+              "peak_orm_loads": 0,
+              "orm_limit": 0,
+              "sync_on_loop": 0,
+              "observations": [
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "74fefc4e65aedd01ab7878c872858deeb18341d619fa17aa71f1710ba0d4db73",
+                    "path": "crud/fast_crud.py",
+                    "source_hash": "f66b09a28b220546006b9647c091067d0913824cb9e3011d057dc95a4b5acf0a",
+                    "span": [
+                      1540,
+                      23,
+                      1540,
+                      39
+                    ],
+                    "await_span": [
+                      1540,
+                      17,
+                      1540,
+                      39
+                    ],
+                    "function": "FastCRUD.exists",
+                    "coroutine": true,
+                    "method": "execute",
+                    "binding": "sqlalchemy.ext.asyncio.AsyncSession",
+                    "mode": "async"
+                  },
+                  "mode": "async",
+                  "lane": "loop",
+                  "operation": "SELECT",
+                  "calls": 5200,
+                  "total_ns": 17669636847,
+                  "max_ns": 24032459,
+                  "migration": "already_async"
+                }
+              ],
+              "suggestions": []
+            }
+          ],
+          "recorded": 5200,
+          "unmatched": 0,
+          "dropped": 0,
+          "unattributed": 0,
+          "signals": {},
+          "diagnostics": [],
+          "eligible_edits": 0,
+          "passed": true
+        }
+      }
+    },
+    "optuna": {
+      "repo": "optuna/optuna",
+      "pr": 7040,
+      "base": "9fa7c90e431008144a828c90b4e09c5a347df06e",
+      "patch": "2f1d55bcfce675190f11aeb11921177e8b858530",
+      "packages": {
+        "sqlalchemy": "2.0.45",
+        "aiosqlite": "0.22.1",
+        "pydantic": "2.14.4",
+        "libcst": "1.9.0",
+        "httpx": "0.29.0"
+      },
+      "smoke": {
+        "before": {
+          "version": 1,
+          "requests_per_batch": 80,
+          "concurrency": 4,
+          "paths": [
+            {
+              "version": 1,
+              "label": "empty study list",
+              "requests": 80,
+              "control_p95_ms": 3.140667,
+              "traced_p95_ms": 4.239541,
+              "sql": 320,
+              "peak_sql": 4,
+              "sql_limit": 1,
+              "orm_loads": 0,
+              "peak_orm_loads": 0,
+              "orm_limit": null,
+              "sync_on_loop": 0,
+              "observations": [
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "9e052440b9da64f78f1b4168cb34d9f98a54625e458766d85e1400256b565a71",
+                    "path": "storage.py",
+                    "source_hash": "4cca03f67f4643a9b8894a32637a6874fc5fad81255198786d1e87c919dea8d8",
+                    "span": [
+                      418,
+                      16,
+                      423,
+                      22
+                    ],
+                    "await_span": null,
+                    "function": "RDBStorage.get_all_studies",
+                    "coroutine": false,
+                    "method": "all",
+                    "binding": "unknown",
+                    "mode": "unknown"
+                  },
+                  "mode": "sync",
+                  "lane": "worker",
+                  "operation": "SELECT",
+                  "calls": 80,
+                  "total_ns": 62261544,
+                  "max_ns": 18281333,
+                  "migration": "off_loop"
+                },
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "4951435c4f08d183e4163bc22b119ed44867b6ddeada374d5e8cb9a610232bd0",
+                    "path": "storage.py",
+                    "source_hash": "4cca03f67f4643a9b8894a32637a6874fc5fad81255198786d1e87c919dea8d8",
+                    "span": [
+                      427,
+                      35,
+                      427,
+                      82
+                    ],
+                    "await_span": null,
+                    "function": "RDBStorage.get_all_studies",
+                    "coroutine": false,
+                    "method": "all",
+                    "binding": "unknown",
+                    "mode": "unknown"
+                  },
+                  "mode": "sync",
+                  "lane": "worker",
+                  "operation": "SELECT",
+                  "calls": 80,
+                  "total_ns": 43831747,
+                  "max_ns": 10922333,
+                  "migration": "off_loop"
+                },
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "b7edd17e6d617e921459a3fe9b42261bf8d84dcab76567e3b9dd687c4a021f80",
+                    "path": "storage.py",
+                    "source_hash": "4cca03f67f4643a9b8894a32637a6874fc5fad81255198786d1e87c919dea8d8",
+                    "span": [
+                      435,
+                      35,
+                      435,
+                      88
+                    ],
+                    "await_span": null,
+                    "function": "RDBStorage.get_all_studies",
+                    "coroutine": false,
+                    "method": "all",
+                    "binding": "unknown",
+                    "mode": "unknown"
+                  },
+                  "mode": "sync",
+                  "lane": "worker",
+                  "operation": "SELECT",
+                  "calls": 80,
+                  "total_ns": 28905876,
+                  "max_ns": 1544709,
+                  "migration": "off_loop"
+                },
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "d9d85323edd609c9e1d58bfc02ad5c7410bfee2a43eae075c772868b11ee9d17",
+                    "path": "storage.py",
+                    "source_hash": "4cca03f67f4643a9b8894a32637a6874fc5fad81255198786d1e87c919dea8d8",
+                    "span": [
+                      431,
+                      35,
+                      431,
+                      86
+                    ],
+                    "await_span": null,
+                    "function": "RDBStorage.get_all_studies",
+                    "coroutine": false,
+                    "method": "all",
+                    "binding": "unknown",
+                    "mode": "unknown"
+                  },
+                  "mode": "sync",
+                  "lane": "worker",
+                  "operation": "SELECT",
+                  "calls": 80,
+                  "total_ns": 27566204,
+                  "max_ns": 1243750,
+                  "migration": "off_loop"
+                }
+              ],
+              "suggestions": [
+                "Check for redundant reads, empty inputs and opportunities to batch lookups."
+              ]
+            }
+          ],
+          "recorded": 320,
+          "unmatched": 0,
+          "dropped": 0,
+          "unattributed": 0,
+          "signals": {},
+          "diagnostics": [],
+          "eligible_edits": 0,
+          "passed": false
+        },
+        "after": {
+          "version": 1,
+          "requests_per_batch": 80,
+          "concurrency": 4,
+          "paths": [
+            {
+              "version": 1,
+              "label": "empty study list",
+              "requests": 80,
+              "control_p95_ms": 1.176333,
+              "traced_p95_ms": 10.2135,
+              "sql": 80,
+              "peak_sql": 1,
+              "sql_limit": 1,
+              "orm_loads": 0,
+              "peak_orm_loads": 0,
+              "orm_limit": null,
+              "sync_on_loop": 0,
+              "observations": [
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "7773c93830d891c4d293f2e9d71421d6922f32bc1adda700cbf2fb6bf7c67863",
+                    "path": "storage.py",
+                    "source_hash": "071fba1cc36ab7b33e9e3a2d135603c4255c1777fabd27db6136909ca684d4aa",
+                    "span": [
+                      418,
+                      16,
+                      423,
+                      22
+                    ],
+                    "await_span": null,
+                    "function": "RDBStorage.get_all_studies",
+                    "coroutine": false,
+                    "method": "all",
+                    "binding": "unknown",
+                    "mode": "unknown"
+                  },
+                  "mode": "sync",
+                  "lane": "worker",
+                  "operation": "SELECT",
+                  "calls": 80,
+                  "total_ns": 36033087,
+                  "max_ns": 9144375,
+                  "migration": "off_loop"
+                }
+              ],
+              "suggestions": []
+            }
+          ],
+          "recorded": 80,
+          "unmatched": 0,
+          "dropped": 0,
+          "unattributed": 0,
+          "signals": {},
+          "diagnostics": [],
+          "eligible_edits": 0,
+          "passed": true
+        }
+      },
+      "load": {
+        "before": {
+          "version": 1,
+          "requests_per_batch": 5200,
+          "concurrency": 8,
+          "paths": [
+            {
+              "version": 1,
+              "label": "empty study list",
+              "requests": 5200,
+              "control_p95_ms": 6.763041,
+              "traced_p95_ms": 11.674833,
+              "sql": 20800,
+              "peak_sql": 4,
+              "sql_limit": 1,
+              "orm_loads": 0,
+              "peak_orm_loads": 0,
+              "orm_limit": null,
+              "sync_on_loop": 0,
+              "observations": [
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "4951435c4f08d183e4163bc22b119ed44867b6ddeada374d5e8cb9a610232bd0",
+                    "path": "storage.py",
+                    "source_hash": "4cca03f67f4643a9b8894a32637a6874fc5fad81255198786d1e87c919dea8d8",
+                    "span": [
+                      427,
+                      35,
+                      427,
+                      82
+                    ],
+                    "await_span": null,
+                    "function": "RDBStorage.get_all_studies",
+                    "coroutine": false,
+                    "method": "all",
+                    "binding": "unknown",
+                    "mode": "unknown"
+                  },
+                  "mode": "sync",
+                  "lane": "worker",
+                  "operation": "SELECT",
+                  "calls": 5200,
+                  "total_ns": 4928100396,
+                  "max_ns": 118645375,
+                  "migration": "off_loop"
+                },
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "9e052440b9da64f78f1b4168cb34d9f98a54625e458766d85e1400256b565a71",
+                    "path": "storage.py",
+                    "source_hash": "4cca03f67f4643a9b8894a32637a6874fc5fad81255198786d1e87c919dea8d8",
+                    "span": [
+                      418,
+                      16,
+                      423,
+                      22
+                    ],
+                    "await_span": null,
+                    "function": "RDBStorage.get_all_studies",
+                    "coroutine": false,
+                    "method": "all",
+                    "binding": "unknown",
+                    "mode": "unknown"
+                  },
+                  "mode": "sync",
+                  "lane": "worker",
+                  "operation": "SELECT",
+                  "calls": 5200,
+                  "total_ns": 4917038727,
+                  "max_ns": 29377667,
+                  "migration": "off_loop"
+                },
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "d9d85323edd609c9e1d58bfc02ad5c7410bfee2a43eae075c772868b11ee9d17",
+                    "path": "storage.py",
+                    "source_hash": "4cca03f67f4643a9b8894a32637a6874fc5fad81255198786d1e87c919dea8d8",
+                    "span": [
+                      431,
+                      35,
+                      431,
+                      86
+                    ],
+                    "await_span": null,
+                    "function": "RDBStorage.get_all_studies",
+                    "coroutine": false,
+                    "method": "all",
+                    "binding": "unknown",
+                    "mode": "unknown"
+                  },
+                  "mode": "sync",
+                  "lane": "worker",
+                  "operation": "SELECT",
+                  "calls": 5200,
+                  "total_ns": 4649016554,
+                  "max_ns": 30652458,
+                  "migration": "off_loop"
+                },
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "b7edd17e6d617e921459a3fe9b42261bf8d84dcab76567e3b9dd687c4a021f80",
+                    "path": "storage.py",
+                    "source_hash": "4cca03f67f4643a9b8894a32637a6874fc5fad81255198786d1e87c919dea8d8",
+                    "span": [
+                      435,
+                      35,
+                      435,
+                      88
+                    ],
+                    "await_span": null,
+                    "function": "RDBStorage.get_all_studies",
+                    "coroutine": false,
+                    "method": "all",
+                    "binding": "unknown",
+                    "mode": "unknown"
+                  },
+                  "mode": "sync",
+                  "lane": "worker",
+                  "operation": "SELECT",
+                  "calls": 5200,
+                  "total_ns": 4361281854,
+                  "max_ns": 26646042,
+                  "migration": "off_loop"
+                }
+              ],
+              "suggestions": [
+                "Check for redundant reads, empty inputs and opportunities to batch lookups."
+              ]
+            }
+          ],
+          "recorded": 20800,
+          "unmatched": 0,
+          "dropped": 0,
+          "unattributed": 0,
+          "signals": {
+            "slow_execution": 3
+          },
+          "diagnostics": [],
+          "eligible_edits": 0,
+          "passed": false
+        },
+        "after": {
+          "version": 1,
+          "requests_per_batch": 5200,
+          "concurrency": 8,
+          "paths": [
+            {
+              "version": 1,
+              "label": "empty study list",
+              "requests": 5200,
+              "control_p95_ms": 2.507666,
+              "traced_p95_ms": 3.068416,
+              "sql": 5200,
+              "peak_sql": 1,
+              "sql_limit": 1,
+              "orm_loads": 0,
+              "peak_orm_loads": 0,
+              "orm_limit": null,
+              "sync_on_loop": 0,
+              "observations": [
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "7773c93830d891c4d293f2e9d71421d6922f32bc1adda700cbf2fb6bf7c67863",
+                    "path": "storage.py",
+                    "source_hash": "071fba1cc36ab7b33e9e3a2d135603c4255c1777fabd27db6136909ca684d4aa",
+                    "span": [
+                      418,
+                      16,
+                      423,
+                      22
+                    ],
+                    "await_span": null,
+                    "function": "RDBStorage.get_all_studies",
+                    "coroutine": false,
+                    "method": "all",
+                    "binding": "unknown",
+                    "mode": "unknown"
+                  },
+                  "mode": "sync",
+                  "lane": "worker",
+                  "operation": "SELECT",
+                  "calls": 5200,
+                  "total_ns": 3409810187,
+                  "max_ns": 28945834,
+                  "migration": "off_loop"
+                }
+              ],
+              "suggestions": []
+            }
+          ],
+          "recorded": 5200,
+          "unmatched": 0,
+          "dropped": 0,
+          "unattributed": 0,
+          "signals": {},
+          "diagnostics": [],
+          "eligible_edits": 0,
+          "passed": true
+        }
+      }
+    },
+    "starletteadmin": {
+      "repo": "jowilf/starlette-admin",
+      "pr": 978,
+      "base": "609d31cece87f0d77cf0f06d1c3ebce2aaede018",
+      "patch": "efd32b3336bbfc49959c962a91c15c72365c46db",
+      "packages": {
+        "sqlalchemy": "2.0.51",
+        "aiosqlite": "0.22.1",
+        "pydantic": "2.12.5",
+        "libcst": "1.9.0",
+        "httpx": "0.28.1"
+      },
+      "smoke": {
+        "before": {
+          "version": 1,
+          "requests_per_batch": 80,
+          "concurrency": 4,
+          "paths": [
+            {
+              "version": 1,
+              "label": "empty selection",
+              "requests": 40,
+              "control_p95_ms": 2.448542,
+              "traced_p95_ms": 2.343375,
+              "sql": 40,
+              "peak_sql": 1,
+              "sql_limit": 0,
+              "orm_loads": 0,
+              "peak_orm_loads": 0,
+              "orm_limit": null,
+              "sync_on_loop": 0,
+              "observations": [
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "49e8536dd39415532d0da7579833a8bd9560021968b0aa799a03e4074fcac692",
+                    "path": "view.py",
+                    "source_hash": "865e007cdea73dc037b6d8169fb337d18afdcec18e49b80eafabfbe0f13b7e6c",
+                    "span": [
+                      512,
+                      26,
+                      512,
+                      47
+                    ],
+                    "await_span": [
+                      512,
+                      20,
+                      512,
+                      47
+                    ],
+                    "function": "ModelView._exec_find_by_pks",
+                    "coroutine": true,
+                    "method": "execute",
+                    "binding": "starlette.requests.Request.state.session",
+                    "mode": "unknown"
+                  },
+                  "mode": "async",
+                  "lane": "loop",
+                  "operation": "SELECT",
+                  "calls": 40,
+                  "total_ns": 39985874,
+                  "max_ns": 1666959,
+                  "migration": "already_async"
+                }
+              ],
+              "suggestions": [
+                "Check for redundant reads, empty inputs and opportunities to batch lookups."
+              ]
+            },
+            {
+              "version": 1,
+              "label": "one selection",
+              "requests": 40,
+              "control_p95_ms": 2.815708,
+              "traced_p95_ms": 2.208125,
+              "sql": 40,
+              "peak_sql": 1,
+              "sql_limit": 1,
+              "orm_loads": 40,
+              "peak_orm_loads": 1,
+              "orm_limit": null,
+              "sync_on_loop": 0,
+              "observations": [
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "49e8536dd39415532d0da7579833a8bd9560021968b0aa799a03e4074fcac692",
+                    "path": "view.py",
+                    "source_hash": "865e007cdea73dc037b6d8169fb337d18afdcec18e49b80eafabfbe0f13b7e6c",
+                    "span": [
+                      512,
+                      26,
+                      512,
+                      47
+                    ],
+                    "await_span": [
+                      512,
+                      20,
+                      512,
+                      47
+                    ],
+                    "function": "ModelView._exec_find_by_pks",
+                    "coroutine": true,
+                    "method": "execute",
+                    "binding": "starlette.requests.Request.state.session",
+                    "mode": "unknown"
+                  },
+                  "mode": "async",
+                  "lane": "loop",
+                  "operation": "SELECT",
+                  "calls": 40,
+                  "total_ns": 35093078,
+                  "max_ns": 1410708,
+                  "migration": "already_async"
+                }
+              ],
+              "suggestions": []
+            }
+          ],
+          "recorded": 80,
+          "unmatched": 0,
+          "dropped": 0,
+          "unattributed": 0,
+          "signals": {},
+          "diagnostics": [],
+          "eligible_edits": 0,
+          "passed": false
+        },
+        "after": {
+          "version": 1,
+          "requests_per_batch": 80,
+          "concurrency": 4,
+          "paths": [
+            {
+              "version": 1,
+              "label": "empty selection",
+              "requests": 40,
+              "control_p95_ms": 0.444084,
+              "traced_p95_ms": 0.5185,
+              "sql": 0,
+              "peak_sql": 0,
+              "sql_limit": 0,
+              "orm_loads": 0,
+              "peak_orm_loads": 0,
+              "orm_limit": null,
+              "sync_on_loop": 0,
+              "observations": [],
+              "suggestions": []
+            },
+            {
+              "version": 1,
+              "label": "one selection",
+              "requests": 40,
+              "control_p95_ms": 3.017625,
+              "traced_p95_ms": 2.527625,
+              "sql": 40,
+              "peak_sql": 1,
+              "sql_limit": 1,
+              "orm_loads": 40,
+              "peak_orm_loads": 1,
+              "orm_limit": null,
+              "sync_on_loop": 0,
+              "observations": [
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "1f82907e0bc7200235987a46eb193267b1d263d80613e5e5de2323c05e8d8a06",
+                    "path": "view.py",
+                    "source_hash": "8e574fd3ca2774fcf46a235e64cccf21f62ebacffa84588a5e812f5c38c37cb7",
+                    "span": [
+                      514,
+                      26,
+                      514,
+                      47
+                    ],
+                    "await_span": [
+                      514,
+                      20,
+                      514,
+                      47
+                    ],
+                    "function": "ModelView._exec_find_by_pks",
+                    "coroutine": true,
+                    "method": "execute",
+                    "binding": "starlette.requests.Request.state.session",
+                    "mode": "unknown"
+                  },
+                  "mode": "async",
+                  "lane": "loop",
+                  "operation": "SELECT",
+                  "calls": 40,
+                  "total_ns": 39115956,
+                  "max_ns": 2076833,
+                  "migration": "already_async"
+                }
+              ],
+              "suggestions": []
+            }
+          ],
+          "recorded": 40,
+          "unmatched": 0,
+          "dropped": 0,
+          "unattributed": 0,
+          "signals": {},
+          "diagnostics": [],
+          "eligible_edits": 0,
+          "passed": true
+        }
+      },
+      "load": {
+        "before": {
+          "version": 1,
+          "requests_per_batch": 5200,
+          "concurrency": 8,
+          "paths": [
+            {
+              "version": 1,
+              "label": "empty selection",
+              "requests": 2600,
+              "control_p95_ms": 3.922958,
+              "traced_p95_ms": 8.529375,
+              "sql": 2600,
+              "peak_sql": 1,
+              "sql_limit": 0,
+              "orm_loads": 0,
+              "peak_orm_loads": 0,
+              "orm_limit": null,
+              "sync_on_loop": 0,
+              "observations": [
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "49e8536dd39415532d0da7579833a8bd9560021968b0aa799a03e4074fcac692",
+                    "path": "view.py",
+                    "source_hash": "865e007cdea73dc037b6d8169fb337d18afdcec18e49b80eafabfbe0f13b7e6c",
+                    "span": [
+                      512,
+                      26,
+                      512,
+                      47
+                    ],
+                    "await_span": [
+                      512,
+                      20,
+                      512,
+                      47
+                    ],
+                    "function": "ModelView._exec_find_by_pks",
+                    "coroutine": true,
+                    "method": "execute",
+                    "binding": "starlette.requests.Request.state.session",
+                    "mode": "unknown"
+                  },
+                  "mode": "async",
+                  "lane": "loop",
+                  "operation": "SELECT",
+                  "calls": 2600,
+                  "total_ns": 6773705197,
+                  "max_ns": 26875458,
+                  "migration": "already_async"
+                }
+              ],
+              "suggestions": [
+                "Check for redundant reads, empty inputs and opportunities to batch lookups."
+              ]
+            },
+            {
+              "version": 1,
+              "label": "one selection",
+              "requests": 2600,
+              "control_p95_ms": 4.06775,
+              "traced_p95_ms": 8.554917,
+              "sql": 2600,
+              "peak_sql": 1,
+              "sql_limit": 1,
+              "orm_loads": 2600,
+              "peak_orm_loads": 1,
+              "orm_limit": null,
+              "sync_on_loop": 0,
+              "observations": [
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "49e8536dd39415532d0da7579833a8bd9560021968b0aa799a03e4074fcac692",
+                    "path": "view.py",
+                    "source_hash": "865e007cdea73dc037b6d8169fb337d18afdcec18e49b80eafabfbe0f13b7e6c",
+                    "span": [
+                      512,
+                      26,
+                      512,
+                      47
+                    ],
+                    "await_span": [
+                      512,
+                      20,
+                      512,
+                      47
+                    ],
+                    "function": "ModelView._exec_find_by_pks",
+                    "coroutine": true,
+                    "method": "execute",
+                    "binding": "starlette.requests.Request.state.session",
+                    "mode": "unknown"
+                  },
+                  "mode": "async",
+                  "lane": "loop",
+                  "operation": "SELECT",
+                  "calls": 2600,
+                  "total_ns": 7098616560,
+                  "max_ns": 26986750,
+                  "migration": "already_async"
+                }
+              ],
+              "suggestions": []
+            }
+          ],
+          "recorded": 5200,
+          "unmatched": 0,
+          "dropped": 0,
+          "unattributed": 0,
+          "signals": {},
+          "diagnostics": [],
+          "eligible_edits": 0,
+          "passed": false
+        },
+        "after": {
+          "version": 1,
+          "requests_per_batch": 5200,
+          "concurrency": 8,
+          "paths": [
+            {
+              "version": 1,
+              "label": "empty selection",
+              "requests": 2600,
+              "control_p95_ms": 0.652416,
+              "traced_p95_ms": 0.76425,
+              "sql": 0,
+              "peak_sql": 0,
+              "sql_limit": 0,
+              "orm_loads": 0,
+              "peak_orm_loads": 0,
+              "orm_limit": null,
+              "sync_on_loop": 0,
+              "observations": [],
+              "suggestions": []
+            },
+            {
+              "version": 1,
+              "label": "one selection",
+              "requests": 2600,
+              "control_p95_ms": 4.184583,
+              "traced_p95_ms": 4.536916,
+              "sql": 2600,
+              "peak_sql": 1,
+              "sql_limit": 1,
+              "orm_loads": 2600,
+              "peak_orm_loads": 1,
+              "orm_limit": null,
+              "sync_on_loop": 0,
+              "observations": [
+                {
+                  "version": 1,
+                  "site": {
+                    "version": 1,
+                    "id": "1f82907e0bc7200235987a46eb193267b1d263d80613e5e5de2323c05e8d8a06",
+                    "path": "view.py",
+                    "source_hash": "8e574fd3ca2774fcf46a235e64cccf21f62ebacffa84588a5e812f5c38c37cb7",
+                    "span": [
+                      514,
+                      26,
+                      514,
+                      47
+                    ],
+                    "await_span": [
+                      514,
+                      20,
+                      514,
+                      47
+                    ],
+                    "function": "ModelView._exec_find_by_pks",
+                    "coroutine": true,
+                    "method": "execute",
+                    "binding": "starlette.requests.Request.state.session",
+                    "mode": "unknown"
+                  },
+                  "mode": "async",
+                  "lane": "loop",
+                  "operation": "SELECT",
+                  "calls": 2600,
+                  "total_ns": 5319440865,
+                  "max_ns": 10434875,
+                  "migration": "already_async"
+                }
+              ],
+              "suggestions": []
+            }
+          ],
+          "recorded": 2600,
+          "unmatched": 0,
+          "dropped": 0,
+          "unattributed": 0,
+          "signals": {},
+          "diagnostics": [],
+          "eligible_edits": 0,
+          "passed": true
+        }
+      }
+    }
+  }
+}

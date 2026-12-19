@@ -1,19 +1,101 @@
 """Command-line entry points for the public library."""
 
 import argparse
+import asyncio
 import runpy
 import sys
 from pathlib import Path
 
-from . import Connection, Plan, apply, audit, capture, connect, plan, read_shards, scan
+from . import (
+    Connection,
+    Plan,
+    apply,
+    audit,
+    capture,
+    connect,
+    plan,
+    read_shards,
+    review_awaits,
+    scan,
+)
 from .analysis.audit import AUDIT_SIGNALS
 from .connectors.providers import PROVIDERS
+from .stress import stress
 from .tracing.storage import exclusive
 
 
 def _location(site):
     line, column, _, _ = site.span
     return f"{site.path}:{line}:{column + 1} {site.function} .{site.method}"
+
+
+async def _stress(args):
+    script = args.suite.resolve(strict=True)
+    paths = sys.path[:]
+    try:
+        sys.path.insert(0, str(script.parent))
+        suite = runpy.run_path(str(script)).get("suite")
+        if not callable(suite):
+            raise TypeError("Expected a suite() async context manager")
+        async with suite() as scenarios:
+            return await stress(
+                args.root,
+                scenarios,
+                requests=args.requests,
+                concurrency=args.concurrency,
+                output=args.output,
+            )
+    finally:
+        sys.path[:] = paths
+
+
+def _compare(args, parser):
+    try:
+        report = asyncio.run(_stress(args))
+    except Exception as exc:  # noqa: BLE001
+        # Application and database exceptions can contain SQL, parameters or response data.
+        if isinstance(exc, BaseExceptionGroup):
+            exc = exc.exceptions[0]
+        parser.error(
+            f"Stress comparison aborted ({type(exc).__name__}). "
+            "Check the suite, deterministic responses, limits and output path."
+        )
+    if args.json:
+        print(report.json_line())
+    else:
+        for path in report.paths:
+            print(
+                path.label,
+                f"requests={path.requests}",
+                f"p95={path.control_p95_ms:.3f}ms",
+                f"traced_p95={path.traced_p95_ms:.3f}ms",
+                f"peak_sql={path.peak_sql}",
+                f"peak_orm_loads={path.peak_orm_loads}",
+                f"sync_on_loop={path.sync_on_loop}",
+            )
+            for obs in path.observations:
+                print(
+                    " ",
+                    _location(obs.site) if obs.site else "<unmatched>",
+                    obs.operation,
+                    obs.mode,
+                    obs.lane,
+                    f"calls={obs.calls}",
+                    obs.migration,
+                )
+            for suggestion in path.suggestions:
+                print(" ", suggestion)
+        for message in report.diagnostics:
+            print(message, file=sys.stderr)
+        print(
+            "PASS" if report.passed else "FAIL",
+            f"recorded={report.recorded}",
+            f"unmatched={report.unmatched}",
+            f"dropped={report.dropped}",
+            f"unattributed={report.unattributed}",
+            *(f"{key}={value}" for key, value in report.signals.items()),
+        )
+    return 0 if report.passed else 1
 
 
 def _connect(args):
@@ -110,6 +192,14 @@ def main(argv=None):
     subs = parser.add_subparsers(dest="action", required=True)
     inventory = subs.add_parser("scan", help="index Python source without importing it")
     inventory.add_argument("--json", action="store_true")
+    awaits = subs.add_parser("review-awaits", help="find discarded async database calls in source")
+    awaits.add_argument("--json", action="store_true")
+    compare = subs.add_parser("stress", help="compare repeatable local application paths")
+    compare.add_argument("--suite", type=Path, required=True, help="trusted Python suite file")
+    compare.add_argument("--requests", type=int, default=100, help="total calls per batch")
+    compare.add_argument("--concurrency", type=int, default=4)
+    compare.add_argument("-o", "--output", type=Path, help="retain the trace for audit or plan")
+    compare.add_argument("--json", action="store_true")
     remote = subs.add_parser("connect", help="analyze spans directly from a tracing service")
     remote.add_argument("provider", choices=sorted(PROVIDERS))
     remote.add_argument("--endpoint", required=True, help="base URL of the trace query service")
@@ -168,12 +258,27 @@ def main(argv=None):
     preview.add_argument("--json", action="store_true")
     write = subs.add_parser("apply", help="validate and apply a saved plan")
     write.add_argument("plan", type=Path)
-    for sub in (inventory, trace, review, preview, write):
+    for sub in (inventory, awaits, compare, trace, review, preview, write):
         sub.add_argument("--root", type=Path, default=Path.cwd())
     args = parser.parse_args(argv)
     try:
         if args.action == "connect":
             _connect(args)
+        elif args.action == "review-awaits":
+            result = review_awaits(args.root)
+            if args.json:
+                print(result.json_line())
+            else:
+                for site in result.discarded:
+                    print(
+                        _location(site), site.binding, "result discarded, check for a missing await"
+                    )
+                for message in result.diagnostics:
+                    print(message, file=sys.stderr)
+                print(f"{result.files} files, {len(result.discarded)} discarded async calls")
+            return int(bool(result.discarded or result.diagnostics))
+        elif args.action == "stress":
+            return _compare(args, parser)
         elif args.action == "trace":
             _trace(args)
         elif args.action == "audit":

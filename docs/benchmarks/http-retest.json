@@ -1,0 +1,1083 @@
+{
+  "current": [
+    {
+      "concurrency": 1,
+      "name": "fastapi",
+      "revision": "0.119.1",
+      "local_modification": null,
+      "system": "Darwin arm64 Python 3.12.0",
+      "medians": {
+        "baseline": {
+          "p50_ms": 1.575479,
+          "p95_ms": 2.8049584999999997,
+          "p99_ms": 4.1615625,
+          "rps": 594.09
+        },
+        "traced": {
+          "p50_ms": 1.6952915,
+          "p95_ms": 3.274229,
+          "p99_ms": 4.418375,
+          "rps": 550.66
+        }
+      },
+      "p95_change_pct": 16.73,
+      "totals": {
+        "requests": 1000,
+        "recorded": 1000,
+        "matched": 1000,
+        "unmatched": 0,
+        "dropped": 0,
+        "edits": 0,
+        "bytes": 289907
+      },
+      "runs": [
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "sqlmodel": "0.0.24"
+          },
+          "traced": false,
+          "requests": 500,
+          "response_sha256": "b9023e6c9f6b1757eef33bbe7c821934157e26b103537cef04460d360c15c799",
+          "setup_ms": 0.002,
+          "drain_ms": 0.002,
+          "wall_ms": 691.793,
+          "rps": 722.76,
+          "p50_ms": 1.3305,
+          "p95_ms": 1.769917,
+          "p99_ms": 2.1705
+        },
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "sqlmodel": "0.0.24"
+          },
+          "traced": true,
+          "requests": 500,
+          "response_sha256": "b9023e6c9f6b1757eef33bbe7c821934157e26b103537cef04460d360c15c799",
+          "setup_ms": 2.212,
+          "drain_ms": 0.269,
+          "wall_ms": 753.944,
+          "rps": 663.18,
+          "p50_ms": 1.406083,
+          "p95_ms": 2.183916,
+          "p99_ms": 3.066583,
+          "signals": {},
+          "plan_ms": 3.493,
+          "bytes": 144951,
+          "recorded": 500,
+          "matched": 500,
+          "unmatched": 0,
+          "dropped": 0,
+          "edits": 0,
+          "mode_lane": {
+            "sync/worker": 500
+          },
+          "observed": [
+            {
+              "path": "tutorial001.py",
+              "line": 52,
+              "function": "read_heroes",
+              "reason": "off_loop",
+              "sql": 500
+            }
+          ]
+        },
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "sqlmodel": "0.0.24"
+          },
+          "traced": true,
+          "requests": 500,
+          "response_sha256": "b9023e6c9f6b1757eef33bbe7c821934157e26b103537cef04460d360c15c799",
+          "setup_ms": 1.613,
+          "drain_ms": 0.449,
+          "wall_ms": 1141.191,
+          "rps": 438.14,
+          "p50_ms": 1.9845,
+          "p95_ms": 4.364542,
+          "p99_ms": 5.770167,
+          "signals": {},
+          "plan_ms": 2.777,
+          "bytes": 144956,
+          "recorded": 500,
+          "matched": 500,
+          "unmatched": 0,
+          "dropped": 0,
+          "edits": 0,
+          "mode_lane": {
+            "sync/worker": 500
+          },
+          "observed": [
+            {
+              "path": "tutorial001.py",
+              "line": 52,
+              "function": "read_heroes",
+              "reason": "off_loop",
+              "sql": 500
+            }
+          ]
+        },
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "sqlmodel": "0.0.24"
+          },
+          "traced": false,
+          "requests": 500,
+          "response_sha256": "b9023e6c9f6b1757eef33bbe7c821934157e26b103537cef04460d360c15c799",
+          "setup_ms": 0.002,
+          "drain_ms": 0.003,
+          "wall_ms": 1074.304,
+          "rps": 465.42,
+          "p50_ms": 1.820458,
+          "p95_ms": 3.84,
+          "p99_ms": 6.152625
+        }
+      ]
+    },
+    {
+      "concurrency": 1,
+      "name": "flaskr",
+      "revision": "3.1.2",
+      "local_modification": null,
+      "system": "Darwin arm64 Python 3.12.0",
+      "medians": {
+        "baseline": {
+          "p50_ms": 0.392479,
+          "p95_ms": 0.49008300000000005,
+          "p99_ms": 0.6698329999999999,
+          "rps": 2433.58
+        },
+        "traced": {
+          "p50_ms": 0.4187295,
+          "p95_ms": 0.5651044999999999,
+          "p99_ms": 0.7351045,
+          "rps": 2207.545
+        }
+      },
+      "p95_change_pct": 15.31,
+      "totals": {
+        "requests": 1000,
+        "recorded": 1000,
+        "matched": 1000,
+        "unmatched": 0,
+        "dropped": 0,
+        "edits": 0,
+        "bytes": 283907
+      },
+      "runs": [
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "flask": "3.1.3"
+          },
+          "traced": false,
+          "requests": 500,
+          "response_sha256": "0f904cef3fda980c7ce5d549fe4b3c55dac14b5947fba7496ee90e512b6d9033",
+          "setup_ms": 0.002,
+          "drain_ms": 0.001,
+          "wall_ms": 187.662,
+          "rps": 2664.36,
+          "p50_ms": 0.361708,
+          "p95_ms": 0.399125,
+          "p99_ms": 0.5185
+        },
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "flask": "3.1.3"
+          },
+          "traced": true,
+          "requests": 500,
+          "response_sha256": "0f904cef3fda980c7ce5d549fe4b3c55dac14b5947fba7496ee90e512b6d9033",
+          "setup_ms": 3.653,
+          "drain_ms": 0.318,
+          "wall_ms": 238.841,
+          "rps": 2093.44,
+          "p50_ms": 0.445792,
+          "p95_ms": 0.600667,
+          "p99_ms": 0.753042,
+          "signals": {},
+          "plan_ms": 3.164,
+          "bytes": 141954,
+          "recorded": 500,
+          "matched": 500,
+          "unmatched": 0,
+          "dropped": 0,
+          "edits": 0,
+          "mode_lane": {
+            "sync/sync": 500
+          },
+          "observed": [
+            {
+              "path": "blog.py",
+              "line": 20,
+              "function": "index",
+              "reason": "off_loop",
+              "sql": 500
+            }
+          ]
+        },
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "flask": "3.1.3"
+          },
+          "traced": true,
+          "requests": 500,
+          "response_sha256": "0f904cef3fda980c7ce5d549fe4b3c55dac14b5947fba7496ee90e512b6d9033",
+          "setup_ms": 4.005,
+          "drain_ms": 0.26,
+          "wall_ms": 215.364,
+          "rps": 2321.65,
+          "p50_ms": 0.391667,
+          "p95_ms": 0.529542,
+          "p99_ms": 0.717167,
+          "signals": {},
+          "plan_ms": 2.587,
+          "bytes": 141953,
+          "recorded": 500,
+          "matched": 500,
+          "unmatched": 0,
+          "dropped": 0,
+          "edits": 0,
+          "mode_lane": {
+            "sync/sync": 500
+          },
+          "observed": [
+            {
+              "path": "blog.py",
+              "line": 20,
+              "function": "index",
+              "reason": "off_loop",
+              "sql": 500
+            }
+          ]
+        },
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "flask": "3.1.3"
+          },
+          "traced": false,
+          "requests": 500,
+          "response_sha256": "0f904cef3fda980c7ce5d549fe4b3c55dac14b5947fba7496ee90e512b6d9033",
+          "setup_ms": 0.003,
+          "drain_ms": 0.002,
+          "wall_ms": 226.983,
+          "rps": 2202.8,
+          "p50_ms": 0.42325,
+          "p95_ms": 0.581041,
+          "p99_ms": 0.821166
+        }
+      ]
+    },
+    {
+      "concurrency": 1,
+      "name": "django-cache",
+      "revision": "5.2.12",
+      "local_modification": null,
+      "system": "Darwin arm64 Python 3.12.0",
+      "medians": {
+        "baseline": {
+          "p50_ms": 0.182896,
+          "p95_ms": 0.28458300000000003,
+          "p99_ms": 0.425312,
+          "rps": 4972.455
+        },
+        "traced": {
+          "p50_ms": 0.26779149999999996,
+          "p95_ms": 0.511625,
+          "p99_ms": 0.7822290000000001,
+          "rps": 3220.53
+        }
+      },
+      "p95_change_pct": 79.78,
+      "totals": {
+        "requests": 1000,
+        "recorded": 1000,
+        "matched": 1000,
+        "unmatched": 0,
+        "dropped": 0,
+        "edits": 0,
+        "bytes": 282920
+      },
+      "runs": [
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "django": "5.2.12",
+            "asgiref": "3.9.1",
+            "sqlparse": "0.5.5"
+          },
+          "traced": false,
+          "requests": 500,
+          "response_sha256": "21e06a6b76bf4b4b8644e4cf5cd0e023e27a72e0709294b2a0b9557029fb54f2",
+          "setup_ms": 0.003,
+          "drain_ms": 0.006,
+          "wall_ms": 114.835,
+          "rps": 4354.09,
+          "p50_ms": 0.209375,
+          "p95_ms": 0.329,
+          "p99_ms": 0.540833
+        },
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "django": "5.2.12",
+            "asgiref": "3.9.1",
+            "sqlparse": "0.5.5"
+          },
+          "traced": true,
+          "requests": 500,
+          "response_sha256": "21e06a6b76bf4b4b8644e4cf5cd0e023e27a72e0709294b2a0b9557029fb54f2",
+          "setup_ms": 21.66,
+          "drain_ms": 0.709,
+          "wall_ms": 197.568,
+          "rps": 2530.78,
+          "p50_ms": 0.325667,
+          "p95_ms": 0.6505,
+          "p99_ms": 1.0035,
+          "signals": {},
+          "plan_ms": 4.025,
+          "bytes": 141462,
+          "recorded": 500,
+          "matched": 500,
+          "unmatched": 0,
+          "dropped": 0,
+          "edits": 0,
+          "mode_lane": {
+            "sync/sync": 500
+          },
+          "observed": [
+            {
+              "path": "db.py",
+              "line": 69,
+              "function": "DatabaseCache.get_many",
+              "reason": "off_loop",
+              "sql": 500
+            }
+          ]
+        },
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "django": "5.2.12",
+            "asgiref": "3.9.1",
+            "sqlparse": "0.5.5"
+          },
+          "traced": true,
+          "requests": 500,
+          "response_sha256": "21e06a6b76bf4b4b8644e4cf5cd0e023e27a72e0709294b2a0b9557029fb54f2",
+          "setup_ms": 17.029,
+          "drain_ms": 0.276,
+          "wall_ms": 127.868,
+          "rps": 3910.28,
+          "p50_ms": 0.209916,
+          "p95_ms": 0.37275,
+          "p99_ms": 0.560958,
+          "signals": {},
+          "plan_ms": 3.479,
+          "bytes": 141458,
+          "recorded": 500,
+          "matched": 500,
+          "unmatched": 0,
+          "dropped": 0,
+          "edits": 0,
+          "mode_lane": {
+            "sync/sync": 500
+          },
+          "observed": [
+            {
+              "path": "db.py",
+              "line": 69,
+              "function": "DatabaseCache.get_many",
+              "reason": "off_loop",
+              "sql": 500
+            }
+          ]
+        },
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "django": "5.2.12",
+            "asgiref": "3.9.1",
+            "sqlparse": "0.5.5"
+          },
+          "traced": false,
+          "requests": 500,
+          "response_sha256": "21e06a6b76bf4b4b8644e4cf5cd0e023e27a72e0709294b2a0b9557029fb54f2",
+          "setup_ms": 0.002,
+          "drain_ms": 0.005,
+          "wall_ms": 89.432,
+          "rps": 5590.82,
+          "p50_ms": 0.156417,
+          "p95_ms": 0.240166,
+          "p99_ms": 0.309791
+        }
+      ]
+    },
+    {
+      "concurrency": 1,
+      "name": "webui-before",
+      "revision": "v0.8.12",
+      "local_modification": null,
+      "system": "Darwin arm64 Python 3.12.0",
+      "medians": {
+        "baseline": {
+          "p50_ms": 1.260146,
+          "p95_ms": 2.6107295,
+          "p99_ms": 3.9778955000000003,
+          "rps": 728.94
+        },
+        "traced": {
+          "p50_ms": 1.1497915,
+          "p95_ms": 2.0433335,
+          "p99_ms": 2.623354,
+          "rps": 783.92
+        }
+      },
+      "p95_change_pct": -21.73,
+      "totals": {
+        "requests": 1000,
+        "recorded": 1000,
+        "matched": 1000,
+        "unmatched": 0,
+        "dropped": 0,
+        "edits": 0,
+        "bytes": 287902
+      },
+      "runs": [
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1"
+          },
+          "traced": false,
+          "requests": 500,
+          "response_sha256": "12a38b3b87eff6345a930b83e06c63e2bb10eb034b0a7283520a4a882b73a61c",
+          "setup_ms": 0.002,
+          "drain_ms": 0.002,
+          "wall_ms": 559.38,
+          "rps": 893.85,
+          "p50_ms": 1.058167,
+          "p95_ms": 1.500625,
+          "p99_ms": 2.071333
+        },
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1"
+          },
+          "traced": true,
+          "requests": 500,
+          "response_sha256": "12a38b3b87eff6345a930b83e06c63e2bb10eb034b0a7283520a4a882b73a61c",
+          "setup_ms": 6.165,
+          "drain_ms": 0.214,
+          "wall_ms": 547.766,
+          "rps": 912.8,
+          "p50_ms": 1.043833,
+          "p95_ms": 1.41275,
+          "p99_ms": 1.7205,
+          "signals": {
+            "sync_on_loop": 500
+          },
+          "plan_ms": 2.526,
+          "bytes": 143950,
+          "recorded": 500,
+          "matched": 500,
+          "unmatched": 0,
+          "dropped": 0,
+          "edits": 0,
+          "mode_lane": {
+            "sync/loop": 500
+          },
+          "observed": [
+            {
+              "path": "models/folders.py",
+              "line": 158,
+              "function": "FolderTable.get_folders_by_user_id",
+              "reason": "unsupported_execution",
+              "sql": 500
+            }
+          ]
+        },
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1"
+          },
+          "traced": true,
+          "requests": 500,
+          "response_sha256": "12a38b3b87eff6345a930b83e06c63e2bb10eb034b0a7283520a4a882b73a61c",
+          "setup_ms": 6.414,
+          "drain_ms": 0.289,
+          "wall_ms": 763.317,
+          "rps": 655.04,
+          "p50_ms": 1.25575,
+          "p95_ms": 2.673917,
+          "p99_ms": 3.526208,
+          "signals": {
+            "sync_on_loop": 500
+          },
+          "plan_ms": 3.152,
+          "bytes": 143952,
+          "recorded": 500,
+          "matched": 500,
+          "unmatched": 0,
+          "dropped": 0,
+          "edits": 0,
+          "mode_lane": {
+            "sync/loop": 500
+          },
+          "observed": [
+            {
+              "path": "models/folders.py",
+              "line": 158,
+              "function": "FolderTable.get_folders_by_user_id",
+              "reason": "unsupported_execution",
+              "sql": 500
+            }
+          ]
+        },
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1"
+          },
+          "traced": false,
+          "requests": 500,
+          "response_sha256": "12a38b3b87eff6345a930b83e06c63e2bb10eb034b0a7283520a4a882b73a61c",
+          "setup_ms": 0.002,
+          "drain_ms": 0.005,
+          "wall_ms": 886.477,
+          "rps": 564.03,
+          "p50_ms": 1.462125,
+          "p95_ms": 3.720834,
+          "p99_ms": 5.884458
+        }
+      ]
+    },
+    {
+      "concurrency": 1,
+      "name": "webui-after",
+      "revision": "v0.9.0",
+      "local_modification": null,
+      "system": "Darwin arm64 Python 3.12.0",
+      "medians": {
+        "baseline": {
+          "p50_ms": 1.2007915,
+          "p95_ms": 1.662479,
+          "p99_ms": 1.8723960000000002,
+          "rps": 787.75
+        },
+        "traced": {
+          "p50_ms": 1.3348330000000002,
+          "p95_ms": 2.046604,
+          "p99_ms": 2.4456664999999997,
+          "rps": 693.655
+        }
+      },
+      "p95_change_pct": 23.11,
+      "totals": {
+        "requests": 1000,
+        "recorded": 1000,
+        "matched": 1000,
+        "unmatched": 0,
+        "dropped": 0,
+        "edits": 0,
+        "bytes": 290902
+      },
+      "runs": [
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "aiosqlite": "0.21.0"
+          },
+          "traced": false,
+          "requests": 500,
+          "response_sha256": "12a38b3b87eff6345a930b83e06c63e2bb10eb034b0a7283520a4a882b73a61c",
+          "setup_ms": 0.002,
+          "drain_ms": 0.002,
+          "wall_ms": 651.166,
+          "rps": 767.85,
+          "p50_ms": 1.282583,
+          "p95_ms": 1.583792,
+          "p99_ms": 1.747875
+        },
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "aiosqlite": "0.21.0"
+          },
+          "traced": true,
+          "requests": 500,
+          "response_sha256": "12a38b3b87eff6345a930b83e06c63e2bb10eb034b0a7283520a4a882b73a61c",
+          "setup_ms": 9.436,
+          "drain_ms": 0.266,
+          "wall_ms": 711.308,
+          "rps": 702.93,
+          "p50_ms": 1.284291,
+          "p95_ms": 2.123583,
+          "p99_ms": 2.464083,
+          "signals": {},
+          "plan_ms": 3.251,
+          "bytes": 145451,
+          "recorded": 500,
+          "matched": 500,
+          "unmatched": 0,
+          "dropped": 0,
+          "edits": 0,
+          "mode_lane": {
+            "async/loop": 500
+          },
+          "observed": [
+            {
+              "path": "models/folders.py",
+              "line": 160,
+              "function": "FolderTable.get_folders_by_user_id",
+              "reason": "already_async",
+              "sql": 500
+            }
+          ]
+        },
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "aiosqlite": "0.21.0"
+          },
+          "traced": true,
+          "requests": 500,
+          "response_sha256": "12a38b3b87eff6345a930b83e06c63e2bb10eb034b0a7283520a4a882b73a61c",
+          "setup_ms": 8.978,
+          "drain_ms": 0.281,
+          "wall_ms": 730.588,
+          "rps": 684.38,
+          "p50_ms": 1.385375,
+          "p95_ms": 1.969625,
+          "p99_ms": 2.42725,
+          "signals": {},
+          "plan_ms": 3.083,
+          "bytes": 145451,
+          "recorded": 500,
+          "matched": 500,
+          "unmatched": 0,
+          "dropped": 0,
+          "edits": 0,
+          "mode_lane": {
+            "async/loop": 500
+          },
+          "observed": [
+            {
+              "path": "models/folders.py",
+              "line": 160,
+              "function": "FolderTable.get_folders_by_user_id",
+              "reason": "already_async",
+              "sql": 500
+            }
+          ]
+        },
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "aiosqlite": "0.21.0"
+          },
+          "traced": false,
+          "requests": 500,
+          "response_sha256": "12a38b3b87eff6345a930b83e06c63e2bb10eb034b0a7283520a4a882b73a61c",
+          "setup_ms": 0.002,
+          "drain_ms": 0.002,
+          "wall_ms": 619.077,
+          "rps": 807.65,
+          "p50_ms": 1.119,
+          "p95_ms": 1.741166,
+          "p99_ms": 1.996917
+        }
+      ]
+    },
+    {
+      "concurrency": 1,
+      "name": "webui-fanout",
+      "revision": "v0.9.0",
+      "local_modification": null,
+      "system": "Darwin arm64 Python 3.12.0",
+      "medians": {
+        "baseline": {
+          "p50_ms": 5.711292,
+          "p95_ms": 8.5423955,
+          "p99_ms": 11.725979,
+          "rps": 165.4
+        },
+        "traced": {
+          "p50_ms": 6.5661249999999995,
+          "p95_ms": 11.505979,
+          "p99_ms": 17.0891455,
+          "rps": 140.51
+        }
+      },
+      "p95_change_pct": 34.69,
+      "totals": {
+        "requests": 1000,
+        "recorded": 11000,
+        "matched": 11000,
+        "unmatched": 0,
+        "dropped": 0,
+        "edits": 0,
+        "bytes": 3980022
+      },
+      "runs": [
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "aiosqlite": "0.21.0"
+          },
+          "traced": false,
+          "requests": 500,
+          "response_sha256": "5dea835d5de14e8f9900f3fc6ed8bb12b5a9aa8ba5b0c36ec81e6cbfb27b6c80",
+          "setup_ms": 0.002,
+          "drain_ms": 0.002,
+          "wall_ms": 3144.152,
+          "rps": 159.03,
+          "p50_ms": 5.831084,
+          "p95_ms": 9.843541,
+          "p99_ms": 14.7125
+        },
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "aiosqlite": "0.21.0"
+          },
+          "traced": true,
+          "requests": 500,
+          "response_sha256": "5dea835d5de14e8f9900f3fc6ed8bb12b5a9aa8ba5b0c36ec81e6cbfb27b6c80",
+          "setup_ms": 6.842,
+          "drain_ms": 0.42,
+          "wall_ms": 3129.452,
+          "rps": 159.77,
+          "p50_ms": 6.167,
+          "p95_ms": 7.558,
+          "p99_ms": 8.860541,
+          "signals": {
+            "repeated_read": 5000
+          },
+          "plan_ms": 34.646,
+          "bytes": 1989955,
+          "recorded": 5500,
+          "matched": 5500,
+          "unmatched": 0,
+          "dropped": 0,
+          "edits": 0,
+          "mode_lane": {
+            "async/loop": 5500
+          },
+          "observed": [
+            {
+              "path": "models/folders.py",
+              "line": 160,
+              "function": "FolderTable.get_folders_by_user_id",
+              "reason": "already_async",
+              "sql": 500
+            },
+            {
+              "path": "models/folders.py",
+              "line": 125,
+              "function": "FolderTable.get_folder_by_id_and_user_id",
+              "reason": "already_async",
+              "sql": 5000
+            }
+          ]
+        },
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "aiosqlite": "0.21.0"
+          },
+          "traced": true,
+          "requests": 500,
+          "response_sha256": "5dea835d5de14e8f9900f3fc6ed8bb12b5a9aa8ba5b0c36ec81e6cbfb27b6c80",
+          "setup_ms": 6.741,
+          "drain_ms": 0.624,
+          "wall_ms": 4123.841,
+          "rps": 121.25,
+          "p50_ms": 6.96525,
+          "p95_ms": 15.453958,
+          "p99_ms": 25.31775,
+          "signals": {
+            "repeated_read": 5000
+          },
+          "plan_ms": 24.188,
+          "bytes": 1990067,
+          "recorded": 5500,
+          "matched": 5500,
+          "unmatched": 0,
+          "dropped": 0,
+          "edits": 0,
+          "mode_lane": {
+            "async/loop": 5500
+          },
+          "observed": [
+            {
+              "path": "models/folders.py",
+              "line": 160,
+              "function": "FolderTable.get_folders_by_user_id",
+              "reason": "already_async",
+              "sql": 500
+            },
+            {
+              "path": "models/folders.py",
+              "line": 125,
+              "function": "FolderTable.get_folder_by_id_and_user_id",
+              "reason": "already_async",
+              "sql": 5000
+            }
+          ]
+        },
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "aiosqlite": "0.21.0"
+          },
+          "traced": false,
+          "requests": 500,
+          "response_sha256": "5dea835d5de14e8f9900f3fc6ed8bb12b5a9aa8ba5b0c36ec81e6cbfb27b6c80",
+          "setup_ms": 0.002,
+          "drain_ms": 0.002,
+          "wall_ms": 2910.885,
+          "rps": 171.77,
+          "p50_ms": 5.5915,
+          "p95_ms": 7.24125,
+          "p99_ms": 8.739458
+        }
+      ]
+    },
+    {
+      "concurrency": 1,
+      "name": "webui-batched",
+      "revision": "v0.9.0",
+      "local_modification": "reuse_parent_ids",
+      "system": "Darwin arm64 Python 3.12.0",
+      "medians": {
+        "baseline": {
+          "p50_ms": 1.4222295,
+          "p95_ms": 2.5046245000000003,
+          "p99_ms": 3.3644165,
+          "rps": 627.6099999999999
+        },
+        "traced": {
+          "p50_ms": 1.7418955,
+          "p95_ms": 2.66525,
+          "p99_ms": 3.8404585,
+          "rps": 556.165
+        }
+      },
+      "p95_change_pct": 6.41,
+      "totals": {
+        "requests": 1000,
+        "recorded": 1000,
+        "matched": 1000,
+        "unmatched": 0,
+        "dropped": 0,
+        "edits": 0,
+        "bytes": 360904
+      },
+      "runs": [
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "aiosqlite": "0.21.0"
+          },
+          "traced": false,
+          "requests": 500,
+          "response_sha256": "5dea835d5de14e8f9900f3fc6ed8bb12b5a9aa8ba5b0c36ec81e6cbfb27b6c80",
+          "setup_ms": 0.002,
+          "drain_ms": 0.002,
+          "wall_ms": 850.987,
+          "rps": 587.55,
+          "p50_ms": 1.424709,
+          "p95_ms": 2.996458,
+          "p99_ms": 4.350416
+        },
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "aiosqlite": "0.21.0"
+          },
+          "traced": true,
+          "requests": 500,
+          "response_sha256": "5dea835d5de14e8f9900f3fc6ed8bb12b5a9aa8ba5b0c36ec81e6cbfb27b6c80",
+          "setup_ms": 9.173,
+          "drain_ms": 0.296,
+          "wall_ms": 747.053,
+          "rps": 669.3,
+          "p50_ms": 1.429,
+          "p95_ms": 1.877708,
+          "p99_ms": 2.097417,
+          "signals": {},
+          "plan_ms": 2.893,
+          "bytes": 180450,
+          "recorded": 500,
+          "matched": 500,
+          "unmatched": 0,
+          "dropped": 0,
+          "edits": 0,
+          "mode_lane": {
+            "async/loop": 500
+          },
+          "observed": [
+            {
+              "path": "models/folders.py",
+              "line": 160,
+              "function": "FolderTable.get_folders_by_user_id",
+              "reason": "already_async",
+              "sql": 500
+            }
+          ]
+        },
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "aiosqlite": "0.21.0"
+          },
+          "traced": true,
+          "requests": 500,
+          "response_sha256": "5dea835d5de14e8f9900f3fc6ed8bb12b5a9aa8ba5b0c36ec81e6cbfb27b6c80",
+          "setup_ms": 10.794,
+          "drain_ms": 1.194,
+          "wall_ms": 1128.579,
+          "rps": 443.03,
+          "p50_ms": 2.054791,
+          "p95_ms": 3.452792,
+          "p99_ms": 5.5835,
+          "signals": {},
+          "plan_ms": 7.513,
+          "bytes": 180454,
+          "recorded": 500,
+          "matched": 500,
+          "unmatched": 0,
+          "dropped": 0,
+          "edits": 0,
+          "mode_lane": {
+            "async/loop": 500
+          },
+          "observed": [
+            {
+              "path": "models/folders.py",
+              "line": 160,
+              "function": "FolderTable.get_folders_by_user_id",
+              "reason": "already_async",
+              "sql": 500
+            }
+          ]
+        },
+        {
+          "versions": {
+            "sqlalchemy": "2.0.45",
+            "pydantic": "2.14.4",
+            "fastapi": "0.119.1",
+            "httpx": "0.28.1",
+            "aiosqlite": "0.21.0"
+          },
+          "traced": false,
+          "requests": 500,
+          "response_sha256": "5dea835d5de14e8f9900f3fc6ed8bb12b5a9aa8ba5b0c36ec81e6cbfb27b6c80",
+          "setup_ms": 0.002,
+          "drain_ms": 0.002,
+          "wall_ms": 748.871,
+          "rps": 667.67,
+          "p50_ms": 1.41975,
+          "p95_ms": 2.012791,
+          "p99_ms": 2.378417
+        }
+      ]
+    }
+  ],
+  "current_totals": {
+    "matched": 17000,
+    "requests": 7000,
+    "edits": 0,
+    "unmatched": 0,
+    "recorded": 17000,
+    "dropped": 0,
+    "controls": 7000,
+    "repeated_reads": 10000
+  }
+}

@@ -47,6 +47,10 @@ class Audit(Record):
 
 def audit(root, trace, *, slow_ms=100.0, repeat_threshold=5, max_groups=50_000) -> Audit:
     """Summarize independent signals per source site. A call can have multiple signals."""
+    return _audit(root, trace, slow_ms, repeat_threshold, max_groups)
+
+
+def _audit(root, trace, slow_ms, repeat_threshold, max_groups, *, on_repeated=None) -> Audit:
     if not math.isfinite(slow_ms) or slow_ms <= 0:
         raise ValueError("slow_ms must be finite and positive")
     if type(repeat_threshold) is not int or repeat_threshold < 2:
@@ -97,6 +101,8 @@ def audit(root, trace, *, slow_ms=100.0, repeat_threshold=5, max_groups=50_000) 
                 groups.popitem(last=False)
                 evicted = True
             if reads >= repeat_threshold:
+                if reads == repeat_threshold and on_repeated is not None:
+                    on_repeated(event)
                 key = ("repeated_read", site.id)
                 count, previous = totals.get(key, (0, 0))
                 # Credit earlier reads once, at the first threshold crossing.

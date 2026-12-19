@@ -3,8 +3,11 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from benchmarks.public.__main__ import summarize
 from benchmarks.public.large import MANIFEST, comparison, report
+from segretrace import StressReport
 
 DATA = Path(__file__).resolve().parents[2] / "docs/benchmarks"
 
@@ -22,8 +25,9 @@ def test_scanner_inventory_checks_and_totals():
     assert report(scans["targets"])["totals"] == scans["totals"]
 
 
-def test_http_payloads_sql_counts_and_tracing_evidence():
-    data = json.loads((DATA / "http-large.json").read_text())
+@pytest.mark.parametrize("filename", ["http-large.json", "http-retest.json"])
+def test_http_payloads_sql_counts_and_tracing_evidence(filename):
+    data = json.loads((DATA / filename).read_text())
     responses = {}
     calls = repeated = controls = requests = 0
     for row in data["current"]:
@@ -82,3 +86,31 @@ def test_postgres_trace_counts_and_synthetic_audit():
     replay = data["synthetic_disk_audit"]
     assert replay["synthetic_events"] == replay["scopes_per_shard"] * replay["shards"] * 5
     assert replay["flagged_reads"] * 5 == replay["synthetic_events"] * 4
+
+
+@pytest.mark.parametrize(("size", "requests", "workers"), [("smoke", 80, 4), ("load", 5200, 8)])
+def test_orm_benchmark_attribution_and_budgets(size, requests, workers):
+    data = json.loads((DATA / "orm-paths.json").read_text())
+    expected = {
+        "langflow": [(1, 200, 1, 2)],
+        "fastcrud": [(2, 101, 1, 0)],
+        "optuna": [(4, 0, 1, 0)],
+        "starletteadmin": [(1, 0, 0, 0), (1, 1, 1, 1)],
+    }
+    assert data["targets"].keys() == expected.keys()
+    for name, target in data["targets"].items():
+        for phase in ("before", "after"):
+            result = StressReport.model_validate(target[size][phase])
+            assert result.passed == (phase == "after")
+            assert result.requests_per_batch == requests and result.concurrency == workers
+            assert not result.diagnostics and not result.eligible_edits
+            assert result.unmatched == result.dropped == result.unattributed == 0
+            assert result.recorded == sum(path.sql for path in result.paths)
+            assert sum(path.requests for path in result.paths) == requests
+            for path, counts in zip(result.paths, expected[name], strict=True):
+                sql, loads = counts[:2] if phase == "before" else counts[2:]
+                assert path.requests == requests // len(result.paths)
+                assert path.peak_sql == sql and path.sql == sql * path.requests
+                assert path.peak_orm_loads == loads and path.orm_loads == loads * path.requests
+                assert sum(o.calls for o in path.observations) == path.sql
+                assert all(o.site and o.operation == "SELECT" for o in path.observations)

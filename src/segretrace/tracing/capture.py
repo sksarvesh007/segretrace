@@ -1,5 +1,6 @@
 """Local capture. Only sanitized operation metadata crosses the listener boundary."""
 
+import ast
 import asyncio
 import itertools
 import os
@@ -19,7 +20,7 @@ from pydantic import ValidationError
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
-from ..analysis.scan import scan
+from ..analysis.scan import scan, span
 from ..connectors.drivers import django, driver
 from ..models import Execution, Inventory, Summary, digest
 from .storage import TraceWriter, encode, exclusive
@@ -36,9 +37,10 @@ def origin(label: str):
     """Mark one request or job with a static, non-sensitive label and a fresh scope ID."""
     if not isinstance(label, str) or len(label) > 256:
         raise ValueError("Expected a static label of up to 256 characters")
-    token = _ORIGIN.set((label, uuid4().hex))
+    scope = uuid4().hex
+    token = _ORIGIN.set((label, scope))
     try:
-        yield
+        yield scope
     finally:
         _ORIGIN.reset(token)
 
@@ -110,6 +112,7 @@ class Locator:
         self.app_file = lru_cache(4096)(self._app_file)
         self.resolve = lru_cache(4096)(self._resolve)
         self.codes = lru_cache(64)(self._codes)
+        self.chains = lru_cache(64)(self._chains)
 
     def _app_file(self, filename):
         if filename not in self.by_file:
@@ -122,6 +125,24 @@ class Locator:
             return set()
         return set(_nested_code(compile(data, filename, "exec", dont_inherit=True)))
 
+    def _chains(self, filename):
+        # CPython can position a CALL on just the method suffix in a multiline
+        # chain. Resolve only exact AST-backed suffixes in the verified source.
+        data = Path(filename).read_bytes()
+        if digest(data) != self.hashes[filename]:
+            return {}
+        suffixes = {}
+        for node in ast.walk(ast.parse(data, filename)):
+            if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
+                continue
+            method = node.func
+            if method.end_lineno <= node.lineno:
+                continue
+            start = method.end_col_offset - len(method.attr.encode())
+            key = method.end_lineno, start, node.end_lineno, node.end_col_offset
+            suffixes[key] = self.by_file[filename].get(span(node)) if key not in suffixes else None
+        return suffixes
+
     def _resolve(self, filename, code, offset):
         # CPython monitoring can specialize instructions in the live code object.
         # Reconstruct its original bytecode for comparison on a cache miss.
@@ -131,7 +152,10 @@ class Locator:
         if not position:
             return None
         line, end, column, end_column = position
-        return self.by_file[filename].get((line, column, end, end_column))
+        key = line, column, end, end_column
+        if key in self.by_file[filename]:
+            return self.by_file[filename][key]
+        return self.chains(filename).get(key)
 
     def current(self):
         if not self.by_file:

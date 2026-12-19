@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.exc import ProgrammingError
 
-from segretrace import Plan, apply, capture, origin, plan, read_trace
+from segretrace import Plan, Scenario, apply, capture, origin, plan, read_trace, stress
 from segretrace.connectors.workload import delta, snapshot
 from tests.lab import binaries, cluster, connect, seed
 
@@ -162,3 +162,42 @@ def test_http_and_cancellation(database, tmp_path):
             asyncio.run(request(target))
         assert raised.value.orig.sqlstate == "42P01"
         assert failed.events[0].outcome == "error"
+
+
+def test_stress_review_apply_and_retest(database, tmp_path):
+    app = tmp_path / "queries.py"
+    shutil.copy(EXAMPLE, app)
+    url = seed(database, "stress")
+    trace = tmp_path / "stress.jsonl"
+
+    def measure(output=None):
+        inline = runpy.run_path(str(app))["inline"]
+
+        async def request():
+            rows = [list(row) for row in await inline(url)]
+            assert rows == [[1, "Ada"], [2, "Lin"]]
+            return rows
+
+        return asyncio.run(
+            stress(
+                tmp_path,
+                {"GET /items": Scenario(request, max_sql=1)},
+                requests=6,
+                concurrency=2,
+                output=output,
+            )
+        )
+
+    original = app.read_bytes()
+    before = measure(trace)
+    assert before.recorded == before.paths[0].sync_on_loop == 6
+    assert not before.passed and before.eligible_edits == 1
+    assert before.paths[0].observations[0].migration == "eligible"
+    assert app.read_bytes() == original and url.password not in trace.read_text()
+    proposal = plan(tmp_path, trace)
+    assert "await conn.execute" in proposal.diff
+    assert apply(tmp_path, proposal) == ("queries.py",)
+    after = measure()
+    assert after.passed and after.recorded == 6
+    assert after.paths[0].observations[0].migration == "already_async"
+    assert after.eligible_edits == after.paths[0].sync_on_loop == 0
